@@ -181,16 +181,16 @@ const sfx={boost:()=>beep(520,.15,'sawtooth',.05,500),pit:()=>beep(300,.5,'trian
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'소리 끔':'소리 켬'};
 
 // ---------- world ----------
-const L=15000,HW=130,R=10;
+const L=25000,HW=130,R=10,K=L/15000;
 const cx=s=>110*Math.sin(s/420)+60*Math.sin(s/170+1)+40*Math.sin(s/1300);
 let room=null,raceId='',isWatch=location.hash.startsWith('#w='),bcT=0,crsT=0;
-let M=[],O=[],FX=[],t=0,state='idle',gf=1,dur=90,camY=-620,shakeCD=0,nextZap=15,nextSpurt=0,nextAuto=5,finished=[],endT=0,names=[],slowmo=1;
+let M=[],O=[],FX=[],t=0,state='idle',gf=1,dur=90,camY=-340,shakeCD=0,nextZap=15,nextSpurt=0,nextAuto=5,finished=[],endT=0,names=[],slowmo=1;
 
 const genCourse=()=>{
   O=[];let s=900,id=0;
   const pick=()=>{const r=Math.random();return r<.28?'boost':r<.48?'mud':r<.64?'pit':r<.86?'bump':r<.92?'warp':'boost'};
   while(s<L-450){
-    let type=pick();if(type==='warp'&&s>L-1500)type='boost';
+    let type=pick();if(type==='warp'&&s>L-1500*K)type='boost';
     const o={id:id++,type,s,lat:(Math.random()*2-1)*(HW-40)};
     if(type==='boost'){o.len=90;o.w=70+Math.random()*50}
     if(type==='mud'){o.len=240;o.w=110+Math.random()*50}
@@ -255,12 +255,12 @@ const update=dt=>{
   }
   for(const m of M){
     if(m.done){m.s+=V0()*.3*dt;continue}
-    if(m.fall>0){m.fall-=dt;if(m.fall<=0){const pit=m.pitId;m.s=Math.max(0,m.s-380);m.lat=(rnd()*2-1)*(HW-30);m.vl=0;m.stun=.4;for(const o of O)if(o.s>m.s-10&&o.id!==pit&&o.type!=='pit')m.hit.delete(o.id)}continue}
+    if(m.fall>0){m.fall-=dt;if(m.fall<=0){const pit=m.pitId;m.s=Math.max(0,m.s-380*K);m.lat=(rnd()*2-1)*(HW-30);m.vl=0;m.stun=.4;for(const o of O)if(o.s>m.s-10&&o.id!==pit&&o.type!=='pit')m.hit.delete(o.id)}continue}
     let mul=1;
     if(m.stun>0){m.stun-=dt;mul=0}
     else{
       const gap=Math.max(0,lead.s-m.s);
-      const rb=1+Math.min(gap/1400,.5);
+      const rb=1+Math.min(gap/(1400*K),.5);
       const noise=1+.13*Math.sin(t*m.fq+m.ph)+.05*Math.sin(t*2.3+m.ph*2);
       mul=rb*noise*(m.boost>0?1.9:1)*(m.shk>0?2.3:1);
       for(const o of O)if(o.type==='mud'&&m.s>o.s&&m.s<o.s+o.len&&Math.abs(m.lat-o.lat)<o.w/2)mul*=.42;
@@ -279,7 +279,7 @@ const update=dt=>{
         m.hit.add(o.id);
         if(o.type==='pit'){m.fall=1.1;m.pitId=o.id;m.s=o.s;m.lat=o.lat;m.boost=0;m.shk=0;EV(4,m.i,o.s,o.lat,ranked().indexOf(m)<5?1:0)}
         if(o.type==='bump'){m.vl=(m.lat>=o.lat?1:-1)*320;m.stun=.35;m.s-=8;EV(5,m.i,o.s,o.lat)}
-        if(o.type==='warp'){m.s+=650;m.hit.add(o.id);EV(6,m.i,o.s,o.lat)}
+        if(o.type==='warp'){m.s+=650*K;m.hit.add(o.id);EV(6,m.i,o.s,o.lat)}
       }
     }
     // finish
@@ -291,7 +291,7 @@ const update=dt=>{
   // repel
   for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=M[a],q=M[b];if(p.done||q.done||p.fall||q.fall)continue;const ds=p.s-q.s,dl=p.lat-q.lat,d2=ds*ds+dl*dl,min=R*2;if(d2<min*min&&d2>0.01){const d=Math.sqrt(d2),push=(min-d)/2;const ux=dl/d,us=ds/d;p.lat+=ux*push;q.lat-=ux*push;p.s+=us*push*.3;q.s-=us*push*.3}}
   // slow-mo near the end
-  const close=alive.length&&finished.length<3&&alive.some(m=>m.s>L-320)&&t>dur*.6;
+  const close=alive.length&&finished.length<3&&alive.some(m=>m.s>L-320*K)&&t>dur*.6;
   slowmo+=((close?.6:1)-slowmo)*Math.min(1,dt*4);
   for(const f of FX)f.t-=dt;FX=FX.filter(f=>f.t>0);
   if(endT&&t>=endT)simEnd=true;
@@ -339,7 +339,7 @@ const play=e=>{
 
 // ---------- render (3D chase camera) ----------
 const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0,DPR=1,F=600,CX=0,CY=0,camX=0,shakeAmt=0;
-const TH=.5,CS=Math.cos(TH),SN=Math.sin(TH),HC=300,BACK=620,ZFAR=3800;
+const TH=.5,CS=Math.cos(TH),SN=Math.sin(TH),HC=210,BACK=340,ZFAR=3800;
 const resize=()=>{DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);const we=W>=900?W-240:W;F=Math.min(1.75*we,1.05*H);CX=W>=900?(W-230)/2:W/2;CY=H*.64};
 addEventListener('resize',resize);
 const pj=(s,lat,y=0)=>{const X=cx(s)-camX+lat,Z=s-camY,yy=y-HC,zc=Z*CS-yy*SN;if(zc<50)return null;const yc=Z*SN+yy*CS,k=F/zc;return[CX+X*k,CY-yc*k,k]};
@@ -365,7 +365,7 @@ const draw=dt=>{
     const a=ss[k],b=ss[k+1];if(a<-500)continue;
     const fog=Math.max(0,Math.min(1,(a-camY-2300)/1400));ctx.globalAlpha=1-fog*.9;
     poly([pj(a,-HW-16),pj(a,HW+16),pj(b,HW+16),pj(b,-HW-16)],'#6e2234');
-    const band=Math.floor((a+15)/240)%2;
+    const band=Math.floor((a+15)/150)%2;
     poly([pj(a,-HW),pj(a,HW),pj(b,HW),pj(b,-HW)],band?'#eef6f8':'#d6e7ee');
     // lane glints
     poly([pj(a,-2),pj(a,2),pj(b,2),pj(b,-2)],'#c7dbe3');
@@ -375,6 +375,8 @@ const draw=dt=>{
     poly([pj(a,-HW-16,26),pj(a,-HW,26),pj(b,-HW,26),pj(b,-HW-16,26)],'#e0617d');
     poly([pj(a,HW,26),pj(a,HW+16,26),pj(b,HW+16,26),pj(b,HW,26)],'#e0617d');
   }
+  // wall posts rushing by
+  for(let s=Math.ceil(sB/140)*140;s<Math.min(sA,camY+2400);s+=140){for(const side of [-1,1]){const g=pj(s,side*(HW+8),26),tp=pj(s,side*(HW+8),70);if(!g||!tp)continue;ctx.globalAlpha=Math.max(.15,1-(s-camY)/2400);ctx.strokeStyle=(Math.floor(s/140)%3)?'#ffd9e0':'#ffc94d';ctx.lineWidth=Math.max(1,7*g[2]);ctx.beginPath();ctx.moveTo(g[0],g[1]);ctx.lineTo(tp[0],tp[1]);ctx.stroke()}}
   ctx.globalAlpha=1;
   // checker lines
   const checker=(s,lbl)=>{const n=12,w=2*HW/n;for(let r=0;r<2;r++)for(let k=0;k<n;k++){const l0=-HW+k*w;poly([pj(s+r*12,l0),pj(s+r*12,l0+w),pj(s+r*12+12,l0+w),pj(s+r*12+12,l0)],(k+r)%2?'#111':'#fff')}
@@ -383,7 +385,7 @@ const draw=dt=>{
     if(pl&&plt&&pr&&prt){ctx.strokeStyle='#ffc94d';ctx.lineWidth=Math.max(2,6*pl[2]);ctx.beginPath();ctx.moveTo(pl[0],pl[1]);ctx.lineTo(plt[0],plt[1]);ctx.lineTo(prt[0],prt[1]);ctx.lineTo(pr[0],pr[1]);ctx.stroke()}};
   if(camY<300)checker(0,'START');if(camY+ZFAR>L)checker(L,'FINISH');
   // distance marks
-  for(let s=Math.ceil(sB/1500)*1500;s<sA;s+=1500){if(s<=0||s>=L)continue;const p=pj(s,HW+30,30);if(p){ctx.fillStyle='#ffc94dcc';ctx.font=`700 ${Math.max(10,40*p[2])}px "Noto Sans KR"`;ctx.textAlign='left';ctx.fillText(Math.round(s/L*100)+'%',p[0],p[1])}}
+  for(let s=Math.ceil(sB/2500)*2500;s<sA;s+=2500){if(s<=0||s>=L)continue;const p=pj(s,HW+30,30);if(p){ctx.fillStyle='#ffc94dcc';ctx.font=`700 ${Math.max(10,40*p[2])}px "Noto Sans KR"`;ctx.textAlign='left';ctx.fillText(Math.round(s/L*100)+'%',p[0],p[1])}}
   const vis=o=>o.s+(o.len||0)>sB-40&&o.s<sA;
   const lbl=(txt,s,lat,y,c)=>{const p=pj(s,lat,y);if(p&&p[2]>.5){ctx.fillStyle=c;ctx.font=`700 ${Math.max(10,26*p[2])}px "Noto Sans KR"`;ctx.textAlign='center';ctx.fillText(txt,p[0],p[1])}};
   // flat decals
@@ -444,7 +446,7 @@ const draw=dt=>{
     ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.ellipse(c[0]-r*.38,c[1]-r*.45,r*.22,r*.13,-.6,0,7);ctx.fill();
     if(m.stun>0&&!m.fall){ctx.strokeStyle='#ffe14d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(c[0],c[1],r+4,T*10,T*10+4);ctx.stroke()}
     const k=rankOf.get(m);
-    if(k<3||c[2]>1.5){const tp=pj(Math.min(m.s,L+500),m.lat,R*2.6);if(tp)tags.push({x:tp[0],y:tp[1],k,m})}
+    if(k<3||c[2]>2.1){const tp=pj(Math.min(m.s,L+500),m.lat,R*2.6);if(tp)tags.push({x:tp[0],y:tp[1],k,m})}
   }
   // name tags on top
   for(const tg of tags.reverse()){const big=tg.k<3;ctx.font=`${big?900:700} ${big?14:11}px "Noto Sans KR"`;ctx.textAlign='center';const label=(big?(tg.k+1)+'위 ':'')+tg.m.name;const tw=ctx.measureText(label).width;let x=Math.max(tw/2+4,Math.min(W-tw/2-4,tg.x));
@@ -491,7 +493,7 @@ const loop=now=>{
     focus=Math.min(focus,L);
     const tgt=Math.min(focus,L-150)-BACK;
     camY+=(tgt-camY)*Math.min(1,raw*3);
-    const cxT=cx(Math.max(0,camY+BACK+150));camX+=(cxT-camX)*Math.min(1,raw*2.5);
+    const cxT=(cx(Math.max(0,camY+BACK))+cx(Math.max(0,camY+BACK+300)))/2;camX+=(cxT-camX)*Math.min(1,raw*4);
     draw(raw);
     hudT-=raw;if(hudT<=0){hud();hudT=.12}
   }
