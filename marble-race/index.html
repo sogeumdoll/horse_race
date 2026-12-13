@@ -186,7 +186,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'소리 끔':'�
 // ---------- world ----------
 const L=15000,HW=130,R=10;
 const cx=s=>110*Math.sin(s/420)+60*Math.sin(s/170+1)+40*Math.sin(s/1300);
-let room=null,raceId='',isWatch=location.hash.startsWith('#w='),bcT=0,crsT=0;
+let svT=0,room=null,raceId='',isWatch=location.hash.startsWith('#w='),bcT=0,crsT=0;
 let M=[],O=[],FX=[],t=0,state='idle',gf=1,dur=90,camY=-620,shakeCD=0,nextZap=15,nextSpurt=0,finished=[],endT=0,names=[],slowmo=1;
 
 const genCourse=()=>{
@@ -450,6 +450,7 @@ const loop=now=>{
   if((state==='race'||state==='count'||state==='after')&&M.length){
     if(!isWatch&&(state==='race'||state==='after'))update(raw*slowmo);
     if(isWatch){for(const m of M){if(!m.done&&!m.stun&&!(m.fall>0))m.ts+=(m.vs||0)*raw;const d=m.ts-m.s;if(Math.abs(d)>250)m.s=m.ts;else m.s+=d*Math.min(1,raw*7);m.lat+=(m.tl-m.lat)*Math.min(1,raw*7)}for(const f of FX)f.t-=raw;FX=FX.filter(f=>f.t>0)}
+    if(!isWatch){svT-=raw;if(svT<=0){saveRace();svT=1}}
     if(!isWatch&&room){bcT-=raw;if(bcT<=0){sendSnap();bcT=.4}crsT-=raw;if(crsT<=0){sendCourse();crsT=5}}
     const rk=ranked().filter(m=>!m.done);
     const top=ranked().slice(0,3);
@@ -469,7 +470,7 @@ requestAnimationFrame(t0=>{last=t0;loop(t0)});
 
 // ---------- flow ----------
 const begin=async list=>{
-  keepAwake();
+  keepAwake();try{document.activeElement&&document.activeElement.blur()}catch(e){}
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   try{AC&&AC.resume()}catch(e){}
   try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission()}catch(e){}
@@ -485,7 +486,7 @@ const currentList=()=>{const p=parse();return p.length>=2?p:Array.from({length:2
 $('start').onclick=()=>begin(currentList());
 $('again').onclick=()=>begin(names);
 $('excl').onclick=()=>{const win=new Set(finished.slice(0,3).map(m=>m.name));const rest=names.filter(n=>!win.has(n));if(rest.length<4){toast('남은 인원이 너무 적어요');return}begin(rest)};
-$('edit').onclick=()=>{state='idle';sendSnap();$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.add('hide');$('lobby').classList.remove('hide')};
+$('edit').onclick=()=>{state='idle';try{localStorage.removeItem('mr_race')}catch(e){}sendSnap();$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.add('hide');$('lobby').classList.remove('hide')};
 
 const showResult=()=>{
   if(state==='after'&&!$('result').classList.contains('hide'))return;
@@ -626,7 +627,21 @@ const confetti=()=>{
   const ps=Array.from({length:180},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,a:Math.random()*6,s:5+Math.random()*7,c:['#ffc94d','#ff4d5e','#2ee6c5','#fff','#9b5cff'][Math.floor(Math.random()*5)]}));
   let f=0;const run=()=>{x.clearRect(0,0,c.width,c.height);for(const p of ps){p.y+=p.v;p.x+=Math.sin(p.a+=.05)*1.5;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}if(++f<320&&!c.classList.contains('hide'))requestAnimationFrame(run);else x.clearRect(0,0,c.width,c.height)};run();
 };
+// ---------- resume after iOS reload ----------
+function saveRace(){if(isWatch||!M.length||!['count','race','after'].includes(state))return;try{localStorage.setItem('mr_race',JSON.stringify({at:Date.now(),raceId,state,t,gf,dur,names,hostMsg,camY,camX,nextZap,nextSpurt,endT,tid,tlog,fin:finished.map(m=>m.i),O,M:M.map(m=>Object.assign({},m,{hit:[...m.hit],trail:[]}))}))}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveRace()});
+addEventListener('pagehide',saveRace);
+const tryResume=()=>{
+  let d=null;try{d=JSON.parse(localStorage.getItem('mr_race')||'null')}catch(e){}
+  if(!d||Date.now()-d.at>15*60e3||!['count','race','after'].includes(d.state)||!Array.isArray(d.M)||!d.M.length)return;
+  raceId=d.raceId;t=d.t;gf=d.gf;dur=d.dur;names=d.names;hostMsg=d.hostMsg||'';camY=d.camY;camX=d.camX;nextZap=d.nextZap;nextSpurt=d.nextSpurt;endT=d.endT;tid=d.tid;tlog=d.tlog||[];O=d.O;
+  M=d.M.map(m=>Object.assign(m,{hit:new Set(m.hit),trail:[]}));finished=(d.fin||[]).map(i=>M[i]).filter(Boolean);slowmo=1;FX=[];
+  $('dots').innerHTML=M.map(m=>`<em style="background:${m.col}"></em>`).join('');dotEls=[...$('dots').children];
+  $('lobby').classList.add('hide');$('stage').classList.remove('hide');resize();hud();
+  if(d.state==='after'){state='after';showResult()}else{state='race';toast('끊겼던 경기를 이어서 진행해요','#2ee6c5')}
+};
 resize();
+if(!isWatch)tryResume();
 }
 </script>
 </body>
