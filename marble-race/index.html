@@ -47,7 +47,7 @@ textarea{width:100%;height:220px;border-radius:14px;border:2px solid #6b2a3b;bac
     <div id="invq">보안 키를 준비하는 중…</div>
     <div class="ib">
       <b>참가자 초대</b>
-      <span id="jn">접속 0명</span>
+      <span id="jn">접속 0명</span><small id="cln">이름 고른 사람 0명</small>
       <button class="go" id="lshare" type="button">링크 공유하기</button>
       <button class="ghost" id="lcopy" type="button">링크 복사</button>
       <small>링크에 암호 키가 들어 있어요. 사내 단톡방에만 공유하세요.</small>
@@ -72,6 +72,7 @@ textarea{width:100%;height:220px;border-radius:14px;border:2px solid #6b2a3b;bac
     <div><b><i style="background:#9b5cff"></i>워프</b>앞으로 순간이동</div>
     <div><b><i style="background:#ffe14d"></i>낙뢰</b>선두권을 노리는 번개</div>
     <div><b><i style="background:#fff"></i>꼴찌 탈출</b>5초마다 최하위 3명 자동 부스터</div>
+    <div><b><i style="background:#2ee6c5"></i>내 부스터</b>참가자가 자기 구슬에 경기당 1번</div>
     <div><b><i style="background:#ff8a3d"></i>막판 스퍼트</b>중위권 깜짝 가속</div>
   </div>
   <p class="note">레이스 중에는 5초마다 최하위 3명에게 자동으로 부스터가 들어가요. 진행자는 따로 조작할 필요가 없어요.</p>
@@ -102,6 +103,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bar .fl{position:absolute;right:-4px;top:8px;width:8px;height:24px;background:repeating-linear-gradient(#fff 0 4px,#000 4px 8px);border-radius:2px}
 #bar em{position:absolute;top:13px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:1px solid #0006}
 #mute{position:absolute;z-index:2;left:12px;bottom:60px;background:#1c0810cc;color:var(--ink)}
+#bst{position:absolute;right:12px;bottom:60px;background:#2ee6c5;color:#06322b;font-size:17px;min-height:60px;padding:10px 20px;box-shadow:0 6px 18px #0008;z-index:3}#bst[disabled]{opacity:.5}
+#pick{position:absolute;inset:0;z-index:5;background:#000a;display:flex;align-items:flex-end}#pick .sh{width:100%;max-height:80%;overflow:auto;background:#2a0d16;border-radius:20px 20px 0 0;padding:18px 14px 24px;display:grid;gap:10px}#pick b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:26px;color:var(--gold)}#pick small{color:var(--mute)}#plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#plist button{background:#4a1726;color:var(--ink);text-align:left;display:flex;gap:8px;align-items:center}#plist button em{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-style:normal;color:#fff}#plist button.me{background:var(--gold);color:#2a0d16}#plist button[disabled]{opacity:.35}#meTxt{color:var(--gold);font-weight:900}
 #qrb{position:absolute;left:112px;bottom:60px;background:#1c0810cc;color:var(--ink)}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;background:#2a0d16e6;padding:20px}#wait b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(30px,8vw,46px);color:var(--gold)}#wait span{color:var(--mute)}
 #qr{position:fixed;inset:0;z-index:40;background:#1a060df2;display:grid;place-items:center;padding:16px;overflow:auto}#qr .in{text-align:center;max-width:560px}#qr h2{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(30px,7vw,46px);color:var(--gold);margin:0 0 14px;line-height:1.1}#qrbox{background:#fff;border-radius:18px;padding:14px;display:inline-block;width:min(78vw,62vh,420px)}#qrbox svg{width:100%;height:auto;display:block}#qrurl{font-size:14px;color:var(--mute);overflow-wrap:anywhere}#rstat{font-weight:700}
@@ -117,7 +120,9 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="bar"><div class="tr"></div><div class="fl"></div><div id="dots"></div></div>
   <button id="mute" type="button">소리 켬</button>
   <button id="qrb" type="button">초대</button>
-  <div id="wait" class="hide"><b>구슬 레이스 관전</b><span id="wtxt">진행자가 레이스를 시작하면 여기에 바로 보여요</span><button class="go" id="sndOn" type="button" style="margin:14px auto 0;max-width:280px">소리 켜고 보기</button></div>
+  <div id="wait" class="hide"><b>구슬 레이스 관전</b><span id="wtxt">진행자가 레이스를 시작하면 여기에 바로 보여요</span><button class="go" id="sndOn" type="button" style="margin:14px auto 0;max-width:280px">소리 켜고 보기</button><button class="ghost" id="pickOpen" type="button" style="margin:6px auto 0;max-width:280px">내 이름 고르기</button><span id="meTxt"></span></div>
+  <button id="bst" class="hide" type="button">부스터 쓰기 (1회)</button>
+  <div id="pick" class="hide"><div class="sh"><b>내 구슬 고르기</b><small>내 이름을 고르면 레이스 중 부스터를 딱 한 번 쓸 수 있어요</small><div id="plist"></div><button class="ghost" id="pickClose" type="button">닫기</button></div></div>
   <div id="count"></div>
 </section>
 
@@ -171,6 +176,7 @@ try{ta.value=localStorage.getItem('mr_names')||''}catch(e){}
 const parse=()=>ta.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,40);
 const upd=()=>{const n=parse().length;$('cnt').textContent=n?`${n}명 (2~40명)`:'비워두면 1번~20번으로 진행';try{localStorage.setItem('mr_names',ta.value)}catch(e){}};
 ta.addEventListener('input',upd);upd();
+let rT=0;ta.addEventListener('input',()=>{clearTimeout(rT);rT=setTimeout(()=>{try{sendRoster()}catch(e){}},1200)});
 $('sample').onclick=()=>{ta.value=SAMPLE.join('\n');upd()};
 $('hero').innerHTML=Array.from({length:20},(_,i)=>`<span style="background:${color(i)};animation-delay:${i*.08}s"></span>`).join('');
 
@@ -251,7 +257,7 @@ let dotEls=[];
 // ---------- toast ----------
 const toast=(html,c='#fff')=>{const p=document.createElement('p');p.style.color=c;p.innerHTML=html;$('toast').prepend(p);while($('toast').children.length>3)$('toast').lastChild.remove();setTimeout(()=>p.remove(),2400)};
 const nm=m=>`<span style="color:${m.col}">●</span>${esc(m.name)}`;
-const TC={gold:'#ffc94d',yellow:'#ffe14d',orange:'#ff8a3d',pink:'#ff9aa5',purple:'#c9a6ff'};
+const TC={mint:'#2ee6c5',gold:'#ffc94d',yellow:'#ffe14d',orange:'#ff8a3d',pink:'#ff9aa5',purple:'#c9a6ff'};
 let tlog=[],tid=0,seenT=0;
 const showT=(pre,idx,post,ck)=>toast(esc(pre)+idx.map(i=>M[i]?nm(M[i]):'').join(' ')+esc(post),TC[ck]||'#fff');
 const toastM=(pre,ms,post,ck)=>{const e={id:++tid,pre,i:ms.map(m=>m.i),post,ck};tlog.push(e);if(tlog.length>5)tlog.shift();showT(pre,e.i,post,ck)};
@@ -340,12 +346,14 @@ const snapState=()=>({n:simN,rs,t,gf,nextZap,nextSpurt,nextAuto,endT,slowmo,fin:
 const loadState=S=>{simN=S.n;rs=S.rs;t=S.t;gf=S.gf;nextZap=S.nextZap;nextSpurt=S.nextSpurt;nextAuto=S.nextAuto;endT=S.endT;slowmo=S.slowmo;M=S.M.map(m=>Object.assign({},m,{hit:new Set(m.hit),trail:[]}));finished=S.fin.map(i=>M[i])};
 const packFrame=()=>{const a=new Int16Array(M.length*3);M.forEach((m,i)=>{a[i*3]=Math.max(-32000,Math.min(32000,Math.round(m.s)));a[i*3+1]=Math.round(m.lat);a[i*3+2]=(m.boost>0?1:0)|(m.shk>0?2:0)|(m.stun>0?4:0)|(m.done?8:0)|(Math.round(Math.max(0,m.fall)*100)<<4)});return a};
 const applyShake=()=>{const rk=ranked().filter(m=>!m.done&&!(m.fall>0));const back=rk.slice(Math.floor(rk.length/2));const pk=[];while(back.length&&pk.length<3)pk.push(back.splice(Math.floor(rnd()*back.length),1)[0]);pk.forEach(m=>{m.shk=2.4;m.stun=0});if(pk.length)EV(8,pk[0].i,0,0,pk.map(m=>m.i).join(','))};
-const simulate=(S,shakeN=-1)=>{
+const simulate=S=>{
   const keep={M,t,gf,nextZap,nextSpurt,nextAuto,endT,slowmo,finished,FX};
   loadState(S);FX=[];simEnd=false;
+  const BM=new Map();for(const[n,a]of(REC.boosts||[]))BM.set(n,(BM.get(n)||[]).concat(a));
   REC.fr.length=Math.floor(simN/FRS);EVL=REC.ev.filter(e=>e[0]<simN);snaps=snaps.filter(x=>x.n<simN);
   let guard=0;
   while(!simEnd&&guard++<60*240){
+    if(BM.has(simN))for(const i of BM.get(simN)){const m=M[i];if(m&&!m.done){m.shk=2.5;m.stun=0;EV(9,i)}}
     if(simN%FRS===0)REC.fr.push(packFrame());
     SW=simN*STEP;update(STEP*slowmo);simN++;
   }
@@ -361,6 +369,7 @@ const fireEv=([n,k,i,s,lat,x])=>{const m=M[i];
   if(k===5){sfx.bump();FX.push({type:'ring',s,lat,t:.3,c:'#ff4d5e'})}
   if(k===6){sfx.warp();FX.push({type:'ring',s,lat,t:.6,c:'#9b5cff'});if(m)showT('워프! ',[i],' 순간이동','purple')}
   if(k===7){sfx.fin();flash(x===1?'#ffc94d':'#fff',.5);if(m)showT(`${x}등 골인! `,[i],'','gold')}
+  if(k===9){sfx.boost();flash('#2ee6c5',.3);if(m){FX.push({type:'ring',s:m.s,lat:m.lat,t:.6,c:'#2ee6c5'});showT('부스터 발동! ',[i],'','mint')}}
   if(k===8){sfx.shake();showT('꼴찌 탈출 부스터! ',String(x).split(',').map(Number).filter(j=>M[j]),'','gold')}
 };
 const play=e=>{
@@ -431,9 +440,10 @@ const draw=dt=>{
     const roll=m.s/R*.5,cy=Math.cos(roll);
     if(r>6&&cy>-.1){const by=y-Math.sin(roll)*r*.5;ctx.globalAlpha=Math.min(1,cy+.3);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x,by,r*.5,r*.5*Math.max(.25,cy),0,0,7);ctx.fill();ctx.fillStyle='#111';ctx.font=`900 ${Math.round(Math.max(7,r*.62))}px "Noto Sans KR"`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.save();ctx.translate(x,by);ctx.scale(1,Math.max(.25,cy));ctx.fillText(m.num,0,1);ctx.restore();ctx.textBaseline='alphabetic';ctx.globalAlpha=1}
     if(m.stun>0&&!(m.fall>0)){ctx.strokeStyle='#ffe14d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r+4,T*10,T*10+4);ctx.stroke()}
-    const k=rankOf.get(m);if(k<3||sc>=1.1)tags.push({x:x+r+4,y:y+4,k,m});
+    if(isWatch&&myName&&m.name===myName){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r+5,0,7);ctx.stroke()}
+    const k=rankOf.get(m);if(k<3||sc>=1.1||(isWatch&&m.name===myName))tags.push({x:x+r+4,y:y+4,k,m,me:isWatch&&m.name===myName});
   }
-  for(const tg of tags.reverse()){const big=tg.k<3;ctx.font=`${big?900:700} ${big?13:11}px "Noto Sans KR"`;ctx.textAlign='left';const label=(big?(tg.k+1)+'위 ':'')+tg.m.name;const tw=ctx.measureText(label).width;let lx=tg.x;if(lx+tw+8>W-4)lx=tg.x-2*R*sc-tw-16;
+  for(const tg of tags.reverse()){const big=tg.k<3;ctx.font=`${big?900:700} ${big?13:11}px "Noto Sans KR"`;ctx.textAlign='left';const label=(tg.me?'나 · ':'')+(big?(tg.k+1)+'위 ':'')+tg.m.name;const tw=ctx.measureText(label).width;let lx=tg.x;if(lx+tw+8>W-4)lx=tg.x-2*R*sc-tw-16;
     ctx.fillStyle=big?['#ffc94d','#e8eef2','#f0a46a'][tg.k]:'#2a0d16bb';ctx.beginPath();ctx.roundRect(lx-3,tg.y-14,tw+8,18,6);ctx.fill();ctx.fillStyle=big?'#2a0d16':'#fff';ctx.fillText(label,lx+1,tg.y)}
   // FX
   for(const f of FX){const[x,y]=P(f.s,f.lat);
@@ -465,6 +475,7 @@ const loop=now=>{
     play(e);
     for(const f of FX)f.t-=raw;FX=FX.filter(f=>f.t>0);
     shakeCD=Math.max(0,shakeCD-raw);
+    if(!isWatch){procBoosts();if(room&&Date.now()-rosterAt>10000)sendRoster()}else updBoostBtn();
     BGM.hot=M.some(m=>m.s>L*.8);bgmSet(state==='race'&&!muted&&!!AC);
     if(e>=REC.end&&state!=='after')showResult();
     if(!isWatch&&room){bcT-=raw;if(bcT<=0){room.emit('hb',{id:REC.id,v:REC.v,e});bcT=1}crsT-=raw;if(crsT<=0){sendRec();crsT=20}}
@@ -492,10 +503,10 @@ const begin=async list=>{
   $('lobby').classList.add('hide');$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.remove('hide');
   hostMsg=$('bmsg').value.trim().slice(0,200);
   resize();newRace(list);
-  REC={id:raceId,v:1,fr:[],ev:[],fin:[],end:0,step:FRS*STEP};snaps=[];simN=0;rs=(Math.random()*4294967296)>>>0;
-  simulate(snapState());
+  REC={id:raceId,v:1,fr:[],ev:[],fin:[],end:0,step:FRS*STEP,boosts:[],used:new Set()};snaps=[];simN=0;rs=(Math.random()*4294967296)>>>0;
+  REC.s0=snapState();simulate(REC.s0);
   T0=Date.now()+3300;lastE=-99;lastCd=0;noShake=false;shakeCD=0;state='count';crsT=20;
-  sendRec();saveRace();hud();
+  sendRec();sendRoster();saveRace();hud();
 };
 const currentList=()=>{const p=parse();return p.length>=2?p:Array.from({length:20},(_,i)=>`${i+1}번`)};
 $('start').onclick=()=>begin(currentList());
@@ -532,14 +543,14 @@ $('bnext').onclick=()=>showBless(true);
 const OT=['boost','mud','pit','bump','warp'];
 const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):0};
 const recMsg=()=>{let ev=1;const per=REC.fr[0].length*2;while(Math.ceil(REC.fr.length/ev)*per>100000&&ev<6)ev++;const sel=REC.fr.filter((_,k)=>k%ev===0);const buf=new Int16Array(sel.length*sel[0].length);sel.forEach((x,k)=>buf.set(x,k*x.length));
-  return{id:REC.id,v:REC.v,n:M.map(m=>m.name),g:hostMsg,dur,o:O.map(o=>[OT.indexOf(o.type),Math.round(o.s),Math.round(o.lat),o.len||0,Math.round(o.w||0),o.r||0]),st:REC.step*ev,nf:sel.length,f:enc64(buf.buffer),ev:REC.ev,fin:REC.fin,end:REC.end}};
+  return{id:REC.id,v:REC.v,n:M.map(m=>m.name),g:hostMsg,dur,o:O.map(o=>[OT.indexOf(o.type),Math.round(o.s),Math.round(o.lat),o.len||0,Math.round(o.w||0),o.r||0]),st:REC.step*ev,nf:sel.length,f:enc64(buf.buffer),ev:REC.ev,fin:REC.fin,end:REC.end,u:[...(REC.used||[])]}};
 const sendRec=()=>{if(!room||!REC||isWatch)return;try{const m=recMsg();m.e=(Date.now()-T0)/1000;room.emit('rec',m)}catch(e){}};
 const applyRec=d=>{
   if(!d||typeof d.id!=='string')return false;
   const n=(Array.isArray(d.n)?d.n:[]).slice(0,40).map(x=>String(x).slice(0,30));if(n.length<2)return false;
   const nm=n.length,nf=num(d.nf,1,6000)|0,st=num(d.st,.05,2);
   let fr=[];try{const u=dec64(d.f);if(u.length!==nf*nm*6)return false;const arr=new Int16Array(u.buffer,0,nf*nm*3);for(let k=0;k<nf;k++)fr.push(arr.subarray(k*nm*3,(k+1)*nm*3))}catch(e){return false}
-  const ev=(Array.isArray(d.ev)?d.ev:[]).slice(0,30000).filter(Array.isArray).map(a=>{const k=num(a[1],1,8)|0;return[num(a[0],0,1e6)|0,k,num(a[2],0,99)|0,num(a[3],-1000,L+2000),num(a[4],-HW,HW),k===8?String(a[5]).replace(/[^0-9,]/g,'').slice(0,20):num(a[5],0,99)|0]});
+  const ev=(Array.isArray(d.ev)?d.ev:[]).slice(0,30000).filter(Array.isArray).map(a=>{const k=num(a[1],1,9)|0;return[num(a[0],0,1e6)|0,k,num(a[2],0,99)|0,num(a[3],-1000,L+2000),num(a[4],-HW,HW),k===8?String(a[5]).replace(/[^0-9,]/g,'').slice(0,20):num(a[5],0,99)|0]});
   const fin=(Array.isArray(d.fin)?d.fin:[]).slice(0,40).filter(Array.isArray).map(a=>[num(a[0],0,nm-1)|0,num(a[1],0,999),num(a[2],0,999)]);
   const v=num(d.v,0,1e6);
   if(!REC||REC.id!==d.id){
@@ -548,14 +559,63 @@ const applyRec=d=>{
     $('result').classList.add('hide');$('conf').classList.add('hide');$('wait').classList.add('hide');
     resize();newRace(n,o);lastE=-99;lastCd=0;state='count';
   }else if(v<REC.v)return true;
-  REC={id:raceId,v,fr,ev,fin,end:num(d.end,0,999),step:st};
+  REC={id:raceId,v,fr,ev,fin,end:num(d.end,0,999),step:st,used:new Set((Array.isArray(d.u)?d.u:[]).map(x=>num(x,0,99)|0))};
+  if(isWatch)updBoostBtn();
   return true;
 };
 let lastNeed=0;
+// ---------- participants: pick your marble, one booster per race ----------
+let devId='';try{devId=localStorage.getItem('mr_dev')||'';if(!devId){devId=enc64(crypto.getRandomValues(new Uint8Array(9)));localStorage.setItem('mr_dev',devId)}}catch(e){devId=Math.random().toString(36).slice(2)}
+const dh=x=>String(x).slice(0,8);
+let roster=[],taken={},myName='',reqAt=0,claims={},bq=[],lastProc=0,rosterAt=0;
+try{claims=JSON.parse(localStorage.getItem('mr_claims')||'{}')||{}}catch(e){}
+const sealV=async data=>{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await SUB.encrypt({name:'AES-GCM',iv},sess.aes,new TextEncoder().encode(JSON.stringify(data))));const both=new Uint8Array(12+ct.length);both.set(iv);both.set(ct,12);return{c:enc64(both)}};
+const openV=async p=>{if(!p||typeof p.c!=='string'||p.c.length>4000)return null;const both=dec64(p.c);return JSON.parse(new TextDecoder().decode(await SUB.decrypt({name:'AES-GCM',iv:both.slice(0,12)},sess.aes,both.slice(12))))};
+const toHost=async d=>{if(!CH||!sess)return;try{d.dev=devId;d.at=Date.now();CH.send({type:'broadcast',event:'v',payload:await sealV(d)})}catch(e){}};
+// host side
+const rosterNames=()=>(REC&&state!=='idle'&&M.length)?M.map(m=>m.name):currentList();
+const sendRoster=()=>{if(isWatch||!room)return;rosterAt=Date.now();const ns=rosterNames(),tk={};for(const n of ns)if(claims[n])tk[n]=dh(claims[n]);room.emit('roster',{n:ns,t:tk});const c=Object.keys(tk).length;$('cln').textContent=`이름 고른 사람 ${c}명`};
+const saveClaims=()=>{try{localStorage.setItem('mr_claims',JSON.stringify(claims))}catch(e){}};
+const onViewer=d=>{
+  if(!d||typeof d.dev!=='string'||Math.abs(Date.now()-(+d.at||0))>60000)return;
+  const dev=d.dev.slice(0,20);
+  if(d.k==='claim'){const nm=String(d.name||'').slice(0,30);if(!rosterNames().includes(nm))return;if(claims[nm]&&claims[nm]!==dev)return sendRoster();for(const k in claims)if(claims[k]===dev)delete claims[k];claims[nm]=dev;saveClaims();sendRoster()}
+  else if(d.k==='release'){for(const k in claims)if(claims[k]===dev)delete claims[k];saveClaims();sendRoster()}
+  else if(d.k==='boost'){if(!REC||!REC.s0||state!=='race'||d.id!==REC.id)return;const nm=Object.keys(claims).find(k=>claims[k]===dev);if(!nm)return;const i=M.findIndex(m=>m.name===nm);if(i<0||REC.used.has(i)||bq.includes(i))return;bq.push(i)}
+};
+const procBoosts=()=>{
+  if(!bq.length||!REC||!REC.s0||Date.now()-lastProc<400)return;lastProc=Date.now();
+  const e=(Date.now()-T0)/1000,n=Math.ceil((Math.max(0,e)+.6)/STEP),third=REC.fin[2];
+  const idxs=bq.filter(i=>!REC.used.has(i)&&!(third&&third[2]<=n*STEP));bq=[];if(!idxs.length)return;
+  idxs.forEach(i=>REC.used.add(i));REC.boosts.push([n,idxs]);simulate(REC.s0);REC.v++;sendRec();saveRace();
+};
+// viewer side
+const myKey=()=>'mr_me_'+(sess&&sess.topic||'');
+const myIdx=()=>myName?M.findIndex(m=>m.name===myName):-1;
+const renderPick=()=>{const ps=roster.length?roster:(M.length?M.map(m=>m.name):[]);
+  $('plist').innerHTML=ps.length?ps.map((n,i)=>{const mine=n===myName,tk=taken[n]&&taken[n]!==dh(devId);return `<button type="button" data-n="${esc(n)}" class="${mine?'me':''}" ${tk?'disabled':''}><em style="background:${color(i)}">${i+1}</em>${esc(n)}${tk?' (선택됨)':''}</button>`}).join(''):'<small>진행자가 명단을 준비하는 중이에요</small>';
+  $('meTxt').textContent=myName?`나는 ${myName}`:'';$('pickOpen').textContent=myName?'이름 바꾸기':'내 이름 고르기'};
+const updBoostBtn=()=>{if(!isWatch)return;const b=$('bst'),i=myIdx(),racing=REC&&state==='race';
+  b.classList.toggle('hide',!racing&&!(REC&&state==='count'));
+  if(!myName||i<0){b.disabled=false;b.textContent='이름 고르고 부스터 쓰기';return}
+  const used=REC&&REC.used&&REC.used.has(i);const m=M[i];
+  if(used){b.disabled=true;b.textContent='부스터 사용 완료';return}
+  if(m&&m.done){b.disabled=true;b.textContent='골인!';return}
+  if(reqAt&&Date.now()-reqAt<6000){b.disabled=true;b.textContent='부스터 요청 중…';return}
+  if(reqAt){b.disabled=false;b.textContent='다시 누르기 (진행자 폰 응답 없음)';return}
+  b.disabled=!racing;b.textContent='부스터 쓰기 (1회)'};
+$('plist').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;myName=b.dataset.n;try{localStorage.setItem(myKey(),myName)}catch(x){}toHost({k:'claim',name:myName});renderPick();updBoostBtn();$('pick').classList.add('hide')};
+$('pickOpen').onclick=()=>{renderPick();$('pick').classList.remove('hide')};$('pickClose').onclick=()=>$('pick').classList.add('hide');
+$('bst').onclick=()=>{unlockAudio();if(!myName||myIdx()<0){renderPick();$('pick').classList.remove('hide');return}if(!REC||state!=='race')return;reqAt=Date.now();toHost({k:'boost',id:REC.id});updBoostBtn()};
+const onRoster=d=>{if(!d||!Array.isArray(d.n))return;roster=d.n.slice(0,40).map(x=>String(x).slice(0,30));taken={};if(d.t&&typeof d.t==='object')for(const k of Object.keys(d.t).slice(0,40))taken[String(k).slice(0,30)]=String(d.t[k]).slice(0,8);
+  if(myName&&taken[myName]&&taken[myName]!==dh(devId)){myName='';try{localStorage.removeItem(myKey())}catch(x){}toast('그 이름은 다른 사람이 먼저 골랐어요','#ff9aa5')}
+  else if(myName&&roster.includes(myName)&&!taken[myName])toHost({k:'claim',name:myName});
+  renderPick();updBoostBtn()};
 const askRec=()=>{if(!CH||Date.now()-lastNeed<2500)return;lastNeed=Date.now();try{CH.send({type:'broadcast',event:'need',payload:{}})}catch(e){}};
 const onMsg=m=>{
   if(m.e==='rec'){if(applyRec(m.d)){T0=Date.now()-num(m.d.e,-10,999)*1000;$('wait').classList.add('hide')}}
   else if(m.e==='hb'){const d=m.d||{};if(!REC||REC.id!==d.id||num(d.v,0,1e6)>REC.v){askRec();return}const tg=Date.now()-num(d.e,-10,999)*1000;if(Math.abs(tg-T0)>400)T0=tg;else T0+=(tg-T0)*.2}
+  else if(m.e==='roster')onRoster(m.d);
   else if(m.e==='idle'){REC=null;state='idle';$('wait').classList.remove('hide');$('result').classList.add('hide');$('conf').classList.add('hide')}
 };
 const setStat=(txt,ok)=>{$('rstat').textContent=txt;$('rstat').style.color=ok?'#2ee6c5':'#ff9aa5'};
@@ -578,7 +638,7 @@ const loadHost=async()=>{
 const loadWatch=async()=>{
   const [topic,aes,pub]=location.hash.slice(3).split('.');
   if(!topic||!aes||!pub)throw new Error('bad link');
-  return{topic,aes:await SUB.importKey('raw',dec64(aes),AES,false,['decrypt']),pub:await SUB.importKey('raw',dec64(pub),EC,false,['verify'])};
+  return{topic,aes:await SUB.importKey('raw',dec64(aes),AES,false,['encrypt','decrypt']),pub:await SUB.importKey('raw',dec64(pub),EC,false,['verify'])};
 };
 const seal=async(ev,data)=>{
   const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -622,11 +682,11 @@ const lostConn=()=>{setStat('실시간 연결이 안 돼요 · 인터넷 연결�
     if(!isWatch){ch.on('presence',{event:'sync'},()=>{const n=Object.keys(ch.presenceState()).length;joined=n;$('jn').textContent=`접속 ${n}명`;$('qrj').textContent=`지금 ${n}명 접속 중`});renderInv()}
     CH=ch;
     if(isWatch)ch.on('broadcast',{event:'m'},async({payload})=>{try{const m=await open_(payload);if(!m||!(m.q>lastSeq))return;lastSeq=m.q;onMsg(m)}catch(e){}});
-    else ch.on('broadcast',{event:'need'},()=>{if(REC&&state!=='idle'&&Date.now()-lastNeed>1500){lastNeed=Date.now();sendRec()}});
+    else{ch.on('broadcast',{event:'need'},()=>{if(Date.now()-rosterAt>300)sendRoster();else setTimeout(sendRoster,600);if(REC&&state!=='idle'&&Date.now()-lastNeed>1500){lastNeed=Date.now();sendRec()}});ch.on('broadcast',{event:'v'},async({payload})=>{try{onViewer(await openV(payload))}catch(e){}})}
     ch.subscribe(st=>{
       if(st==='SUBSCRIBED'){
         if(!isWatch)room={emit:(ev,data)=>{sendQ=sendQ.then(async()=>ch.send({type:'broadcast',event:'m',payload:await seal(ev,data)})).catch(()=>{})}};
-        if(isWatch){ch.track({v:1}).catch(()=>{});lastNeed=0;askRec()}else sendRec();
+        if(isWatch){ch.track({v:1}).catch(()=>{});lastNeed=0;askRec();try{myName=localStorage.getItem(myKey())||''}catch(e){}renderPick()}else{sendRec();sendRoster()}
         setStat('실시간 연결됨 · 암호화되어 링크를 받은 폰에만 보여요',true);
         if(isWatch&&$('wtxt').textContent.startsWith('실시간'))$('wtxt').textContent='진행자가 레이스를 시작하면 여기에 바로 보여요';
       }else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')lostConn();
@@ -648,13 +708,13 @@ const confetti=()=>{
   let f=0;const run=()=>{x.clearRect(0,0,c.width,c.height);for(const p of ps){p.y+=p.v;p.x+=Math.sin(p.a+=.05)*1.5;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}if(++f<320&&!c.classList.contains('hide'))requestAnimationFrame(run);else x.clearRect(0,0,c.width,c.height)};run();
 };
 // ---------- resume after iOS reload ----------
-function saveRace(){if(isWatch||!REC)return;try{localStorage.setItem('mr_race',JSON.stringify({T0,rec:recMsg()}))}catch(e){}}
+function saveRace(){if(isWatch||!REC)return;try{localStorage.setItem('mr_race',JSON.stringify({T0,rec:recMsg(),s0:REC.s0,boosts:REC.boosts}))}catch(e){}}
 const tryResume=()=>{
   let d=null;try{d=JSON.parse(localStorage.getItem('mr_race')||'null')}catch(e){}
   if(!d||!d.rec||!(d.T0>0))return;
   if(Date.now()>d.T0+((+d.rec.end||0)+600)*1000){try{localStorage.removeItem('mr_race')}catch(e){}return}
   if(!applyRec(d.rec))return;
-  T0=d.T0;noShake=true;lastE=(Date.now()-T0)/1000;
+  T0=d.T0;noShake=true;if(d.s0&&Array.isArray(d.boosts)){REC.s0=d.s0;REC.boosts=d.boosts;noShake=false}lastE=(Date.now()-T0)/1000;
   $('lobby').classList.add('hide');$('stage').classList.remove('hide');resize();hud();
   const e0=lastE;lastE=e0-.001;play(e0);
   if(e0>=REC.end)showResult();else toast('끊겼던 경기를 그대로 이어서 보여줘요','#2ee6c5');
