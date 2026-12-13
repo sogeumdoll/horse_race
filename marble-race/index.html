@@ -688,6 +688,7 @@ const tryResume=()=>{
   const e0=lastE;lastE=e0-.001;play(e0);
   if(e0>=REC.end)showResult();else toast('끊겼던 경기를 그대로 이어서 보여줘요','#2ee6c5');
 };
+addEventListener('hashchange',()=>{if(location.hash.startsWith('#w=')!==isWatch)location.reload()});
 resize();
 if(!isWatch)tryResume();
 }
