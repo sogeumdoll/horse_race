@@ -72,7 +72,7 @@ textarea{width:100%;height:220px;border-radius:14px;border:2px solid #6b2a3b;bac
     <div><b><i style="background:#9b5cff"></i>워프</b>앞으로 순간이동</div>
     <div><b><i style="background:#ffe14d"></i>낙뢰</b>선두권을 노리는 번개</div>
     <div><b><i style="background:#fff"></i>꼴찌 탈출</b>5초마다 최하위 3명 자동 부스터</div>
-    <div><b><i style="background:#2ee6c5"></i>내 부스터</b>참가자가 자기 구슬에 경기당 1번</div>
+    <div><b><i style="background:#2ee6c5"></i>내 부스터</b>참가자가 자기 구슬에 경기당 1번 (1등 골인 10초 전까지)</div>
     <div><b><i style="background:#ff8a3d"></i>막판 스퍼트</b>중위권 깜짝 가속</div>
   </div>
   <p class="note">레이스 중에는 5초마다 최하위 3명에게 자동으로 부스터가 들어가요. 진행자는 따로 조작할 필요가 없어요.</p>
@@ -105,6 +105,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #mute{position:absolute;z-index:2;left:12px;bottom:60px;background:#1c0810cc;color:var(--ink)}
 #bst{position:absolute;right:12px;bottom:60px;background:#2ee6c5;color:#06322b;font-size:17px;min-height:60px;padding:10px 20px;box-shadow:0 6px 18px #0008;z-index:3}#bst[disabled]{opacity:.5}
 #pick{position:absolute;inset:0;z-index:5;background:#000a;display:flex;align-items:flex-end}#pick .sh{width:100%;max-height:80%;overflow:auto;background:#2a0d16;border-radius:20px 20px 0 0;padding:18px 14px 24px;display:grid;gap:10px}#pick b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:26px;color:var(--gold)}#pick small{color:var(--mute)}#plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}#plist button{background:#4a1726;color:var(--ink);text-align:left;display:flex;gap:8px;align-items:center}#plist button em{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-style:normal;color:#fff}#plist button.me{background:var(--gold);color:#2a0d16}#plist button[disabled]{opacity:.35}#meTxt{color:var(--gold);font-weight:900}
+#pick .rules.pr{margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#pick .rules.pr div{background:#3a111d;border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute)}#pick .rules.pr b{display:block;font:700 14px 'Noto Sans KR',sans-serif;color:var(--ink)}#pick .rules.pr i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}#pick .rules.pr .mine{grid-column:1/-1;background:#0d4a40}#pick b.h2{font-size:22px;margin-top:6px}
 #qrb{position:absolute;left:112px;bottom:60px;background:#1c0810cc;color:var(--ink)}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;background:#2a0d16e6;padding:20px}#wait b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(30px,8vw,46px);color:var(--gold)}#wait span{color:var(--mute)}
 #qr{position:fixed;inset:0;z-index:40;background:#1a060df2;display:grid;place-items:center;padding:16px;overflow:auto}#qr .in{text-align:center;max-width:560px}#qr h2{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(30px,7vw,46px);color:var(--gold);margin:0 0 14px;line-height:1.1}#qrbox{background:#fff;border-radius:18px;padding:14px;display:inline-block;width:min(78vw,62vh,420px)}#qrbox svg{width:100%;height:auto;display:block}#qrurl{font-size:14px;color:var(--mute);overflow-wrap:anywhere}#rstat{font-weight:700}
@@ -122,7 +123,17 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <button id="qrb" type="button">초대</button>
   <div id="wait" class="hide"><b>구슬 레이스 관전</b><span id="wtxt">진행자가 레이스를 시작하면 여기에 바로 보여요</span><button class="go" id="sndOn" type="button" style="margin:14px auto 0;max-width:280px">소리 켜고 보기</button><button class="ghost" id="pickOpen" type="button" style="margin:6px auto 0;max-width:280px">내 이름 고르기</button><span id="meTxt"></span></div>
   <button id="bst" class="hide" type="button">부스터 쓰기 (1회)</button>
-  <div id="pick" class="hide"><div class="sh"><b>내 구슬 고르기</b><small>내 이름을 고르면 레이스 중 부스터를 딱 한 번 쓸 수 있어요</small><div id="plist"></div><button class="ghost" id="pickClose" type="button">닫기</button></div></div>
+  <div id="pick" class="hide"><div class="sh"><b>코스에서 벌어지는 일</b><div class="rules pr">
+    <div><b><i style="background:#2ee6c5"></i>부스터</b>밟으면 잠깐 2배 속도</div>
+    <div><b><i style="background:#8a5a32"></i>진흙</b>지나는 동안 느려짐</div>
+    <div><b><i style="background:#000;border:2px solid #fff"></i>함정 구멍</b>빠지면 뒤로 밀려남</div>
+    <div><b><i style="background:#ff4d5e"></i>범퍼</b>튕겨나며 잠깐 멈칫</div>
+    <div><b><i style="background:#9b5cff"></i>워프</b>앞으로 순간이동</div>
+    <div><b><i style="background:#ffe14d"></i>낙뢰</b>선두권을 노리는 번개</div>
+    <div><b><i style="background:#fff"></i>꼴찌 탈출</b>5초마다 최하위 3명 자동 부스터</div>
+    <div><b><i style="background:#ff8a3d"></i>막판 스퍼트</b>중위권 깜짝 가속</div>
+    <div class="mine"><b><i style="background:#2ee6c5"></i>내 부스터</b>경기당 1번 · 1등 골인 10초 전까지</div>
+  </div><b class="h2">내 이름 고르기</b><small>내 이름을 고르면 레이스 중 부스터를 딱 한 번 쓸 수 있어요</small><div id="plist"></div><button class="ghost" id="pickClose" type="button">닫기</button></div></div>
   <div id="count"></div>
 </section>
 
@@ -586,6 +597,7 @@ const onViewer=d=>{
 const procBoosts=()=>{
   if(!bq.length||!REC||!REC.s0||Date.now()-lastProc<400)return;lastProc=Date.now();
   const e=(Date.now()-T0)/1000,n=Math.ceil((Math.max(0,e)+.6)/STEP),third=REC.fin[2];
+  const first=REC.fin[0];if(first&&n*STEP>first[2]-10){bq=[];sendRec();return}
   const idxs=bq.filter(i=>!REC.used.has(i)&&!(third&&third[2]<=n*STEP));bq=[];if(!idxs.length)return;
   idxs.forEach(i=>REC.used.add(i));REC.boosts.push([n,idxs]);simulate(REC.s0);REC.v++;sendRec();saveRace();
 };
@@ -601,6 +613,7 @@ const updBoostBtn=()=>{if(!isWatch)return;const b=$('bst'),i=myIdx(),racing=REC&
   const used=REC&&REC.used&&REC.used.has(i);const m=M[i];
   if(used){b.disabled=true;b.textContent='부스터 사용 완료';return}
   if(m&&m.done){b.disabled=true;b.textContent='골인!';return}
+  const fst=REC&&REC.fin&&REC.fin[0];if(fst&&(Date.now()-T0)/1000+.6>fst[2]-10&&!(reqAt&&Date.now()-reqAt<6000)){b.disabled=true;b.textContent='종료 10초 전 · 사용 불가';return}
   if(reqAt&&Date.now()-reqAt<6000){b.disabled=true;b.textContent='부스터 요청 중…';return}
   if(reqAt){b.disabled=false;b.textContent='다시 누르기 (진행자 폰 응답 없음)';return}
   b.disabled=!racing;b.textContent='부스터 쓰기 (1회)'};
@@ -686,7 +699,7 @@ const lostConn=()=>{setStat('실시간 연결이 안 돼요 · 인터넷 연결�
     ch.subscribe(st=>{
       if(st==='SUBSCRIBED'){
         if(!isWatch)room={emit:(ev,data)=>{sendQ=sendQ.then(async()=>ch.send({type:'broadcast',event:'m',payload:await seal(ev,data)})).catch(()=>{})}};
-        if(isWatch){ch.track({v:1}).catch(()=>{});lastNeed=0;askRec();try{myName=localStorage.getItem(myKey())||''}catch(e){}renderPick()}else{sendRec();sendRoster()}
+        if(isWatch){ch.track({v:1}).catch(()=>{});lastNeed=0;askRec();try{myName=localStorage.getItem(myKey())||''}catch(e){}renderPick();if(!myName)$('pick').classList.remove('hide')}else{sendRec();sendRoster()}
         setStat('실시간 연결됨 · 암호화되어 링크를 받은 폰에만 보여요',true);
         if(isWatch&&$('wtxt').textContent.startsWith('실시간'))$('wtxt').textContent='진행자가 레이스를 시작하면 여기에 바로 보여요';
       }else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')lostConn();
