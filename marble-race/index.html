@@ -71,10 +71,10 @@ textarea{width:100%;height:220px;border-radius:14px;border:2px solid #6b2a3b;bac
     <div><b><i style="background:#ff4d5e"></i>범퍼</b>튕겨나며 잠깐 멈칫</div>
     <div><b><i style="background:#9b5cff"></i>워프</b>앞으로 순간이동</div>
     <div><b><i style="background:#ffe14d"></i>낙뢰</b>선두권을 노리는 번개</div>
-    <div><b><i style="background:#fff"></i>흔들기</b>꼴찌권 3명 역전 부스트</div>
+    <div><b><i style="background:#fff"></i>꼴찌 탈출</b>5초마다 최하위 3명 자동 부스터</div>
     <div><b><i style="background:#ff8a3d"></i>막판 스퍼트</b>중위권 깜짝 가속</div>
   </div>
-  <p class="note">레이스 중 진행자 폰을 흔들거나 ‘흔들기’ 버튼을 누르면 꼴찌권 3명에게 부스트가 들어가요. 참가자 폰은 보기만 해요.</p>
+  <p class="note">레이스 중에는 5초마다 최하위 3명에게 자동으로 부스터가 들어가요. 진행자는 따로 조작할 필요가 없어요.</p>
 </div></section>
 
 <style>
@@ -101,8 +101,6 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bar .tr{position:absolute;left:0;right:0;top:18px;height:4px;background:#ffffff33;border-radius:2px}
 #bar .fl{position:absolute;right:-4px;top:8px;width:8px;height:24px;background:repeating-linear-gradient(#fff 0 4px,#000 4px 8px);border-radius:2px}
 #bar em{position:absolute;top:13px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:1px solid #0006}
-#shake{position:absolute;right:12px;bottom:60px;background:var(--gold);color:#2a0d16;font-size:16px;min-height:56px;padding:10px 18px;box-shadow:0 6px 18px #0008}
-#shake[disabled]{opacity:.45}
 #mute{position:absolute;z-index:2;left:12px;bottom:60px;background:#1c0810cc;color:var(--ink)}
 #qrb{position:absolute;left:112px;bottom:60px;background:#1c0810cc;color:var(--ink)}
 #wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;background:#2a0d16e6;padding:20px}#wait b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(30px,8vw,46px);color:var(--gold)}#wait span{color:var(--mute)}
@@ -120,7 +118,6 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <button id="mute" type="button">소리 켬</button>
   <button id="qrb" type="button">초대</button>
   <div id="wait" class="hide"><b>구슬 레이스 관전</b><span id="wtxt">진행자가 레이스를 시작하면 여기에 바로 보여요</span></div>
-  <button id="shake" type="button">흔들기 부스트</button>
   <div id="count"></div>
 </section>
 
@@ -187,7 +184,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'소리 끔':'�
 const L=15000,HW=130,R=10;
 const cx=s=>110*Math.sin(s/420)+60*Math.sin(s/170+1)+40*Math.sin(s/1300);
 let room=null,raceId='',isWatch=location.hash.startsWith('#w='),bcT=0,crsT=0;
-let M=[],O=[],FX=[],t=0,state='idle',gf=1,dur=90,camY=-620,shakeCD=0,nextZap=15,nextSpurt=0,finished=[],endT=0,names=[],slowmo=1;
+let M=[],O=[],FX=[],t=0,state='idle',gf=1,dur=90,camY=-620,shakeCD=0,nextZap=15,nextSpurt=0,nextAuto=5,finished=[],endT=0,names=[],slowmo=1;
 
 const genCourse=()=>{
   O=[];let s=900,id=0;
@@ -211,7 +208,7 @@ const genCourse=()=>{
 const newRace=(list,course)=>{
   names=list;raceId=course?raceId:Math.random().toString(36).slice(2,10);tlog=[];tid=0;seenT=0;
   M=list.map((n,i)=>({i,name:n,num:i+1,col:color(i),s:-(Math.floor(i/5))*28,lat:((i%5)-2)*48+(Math.random()*8-4),ts:0,tl:0,vl:0,ph:Math.random()*9,fq:.4+Math.random()*.5,boost:0,shk:0,stun:0,fall:0,hit:new Set(),done:false,ft:0,trail:[]}));
-  if(course)O=course;else genCourse();M.forEach(m=>{m.ts=m.s;m.tl=m.lat});FX=[];t=0;gf=1;camY=-BACK;camX=cx(0);shakeCD=0;nextZap=14+Math.random()*4;nextSpurt=0;finished=[];endT=0;slowmo=1;
+  if(course)O=course;else genCourse();M.forEach(m=>{m.ts=m.s;m.tl=m.lat});FX=[];t=0;gf=1;camY=-BACK;camX=cx(0);shakeCD=0;nextZap=14+Math.random()*4;nextSpurt=0;nextAuto=5;finished=[];endT=0;slowmo=1;
   $('dots').innerHTML=M.map(m=>`<em style="background:${m.col}"></em>`).join('');
   dotEls=[...$('dots').children];
 };
@@ -228,19 +225,6 @@ const flash=(c='#fff',o=.5)=>{const f=$('flash');f.style.background=c;f.style.tr
 
 // ---------- ranking ----------
 const ranked=()=>[...M].sort((a,b)=>a.done&&b.done?a.ft-b.ft:a.done?-1:b.done?1:b.s-a.s);
-
-// ---------- shake (host re-simulates from that moment) ----------
-const doShake=()=>{
-  if(isWatch||!REC||state!=='race'||shakeCD>0||noShake)return;
-  const e=(Date.now()-T0)/1000,third=REC.fin[2];
-  if(e<0||(third&&e>third[2]-.5))return;
-  const shakeN=Math.ceil(e/STEP)+24;const S=[...snaps].reverse().find(x=>x.n<=shakeN);if(!S)return;
-  simulate(S,shakeN);REC.v++;shakeCD=3;sendRec();saveRace();
-};
-$('shake').onclick=doShake;
-addEventListener('keydown',e=>{if(e.code==='Space'&&state==='race'){e.preventDefault();doShake()}});
-let lastAcc=null,motionOK=false;
-addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;motionOK=true;const v=[a.x,a.y,a.z];if(lastAcc){const d=Math.abs(v[0]-lastAcc[0])+Math.abs(v[1]-lastAcc[1])+Math.abs(v[2]-lastAcc[2]);if(d>28)doShake()}lastAcc=v});
 
 // ---------- update ----------
 const V0=()=>L/(dur-2);
@@ -262,6 +246,12 @@ const update=dt=>{
     nextSpurt=t+3+rnd()*1.5;
     const mid=ranked().filter(m=>!m.done&&!m.fall).slice(3,12);const m=mid[Math.floor(rnd()*mid.length)];
     if(m){m.boost=2.6;EV(2,m.i)}
+  }
+  // auto booster: bottom 3 every 5 seconds
+  if(t>=nextAuto){
+    nextAuto+=5;
+    const low=ranked().filter(m=>!m.done&&!(m.fall>0)).slice(-3);
+    if(low.length&&alive.length>3){low.forEach(m=>{m.shk=2;m.stun=0});EV(8,low[0].i,0,0,low.map(m=>m.i).join(','))}
   }
   for(const m of M){
     if(m.done){m.s+=V0()*.3*dt;continue}
@@ -312,24 +302,22 @@ const STEP=1/60,FRS=12;
 let rs=1,SW=0,simN=0,simEnd=false,EVL=[],REC=null,T0=0,snaps=[],lastE=-99,lastCd=0,noShake=false;
 const rnd=()=>{rs=rs+0x6D2B79F5|0;let x=Math.imul(rs^rs>>>15,1|rs);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
 const EV=(k,i,s=0,lat=0,x=0)=>EVL.push([simN,k,i,Math.round(s),Math.round(lat),x]);
-const snapState=()=>({n:simN,rs,t,gf,nextZap,nextSpurt,endT,slowmo,fin:finished.map(m=>m.i),M:M.map(m=>Object.assign({},m,{hit:[...m.hit],trail:[]}))});
-const loadState=S=>{simN=S.n;rs=S.rs;t=S.t;gf=S.gf;nextZap=S.nextZap;nextSpurt=S.nextSpurt;endT=S.endT;slowmo=S.slowmo;M=S.M.map(m=>Object.assign({},m,{hit:new Set(m.hit),trail:[]}));finished=S.fin.map(i=>M[i])};
+const snapState=()=>({n:simN,rs,t,gf,nextZap,nextSpurt,nextAuto,endT,slowmo,fin:finished.map(m=>m.i),M:M.map(m=>Object.assign({},m,{hit:[...m.hit],trail:[]}))});
+const loadState=S=>{simN=S.n;rs=S.rs;t=S.t;gf=S.gf;nextZap=S.nextZap;nextSpurt=S.nextSpurt;nextAuto=S.nextAuto;endT=S.endT;slowmo=S.slowmo;M=S.M.map(m=>Object.assign({},m,{hit:new Set(m.hit),trail:[]}));finished=S.fin.map(i=>M[i])};
 const packFrame=()=>{const a=new Int16Array(M.length*3);M.forEach((m,i)=>{a[i*3]=Math.max(-32000,Math.min(32000,Math.round(m.s)));a[i*3+1]=Math.round(m.lat);a[i*3+2]=(m.boost>0?1:0)|(m.shk>0?2:0)|(m.stun>0?4:0)|(m.done?8:0)|(Math.round(Math.max(0,m.fall)*100)<<4)});return a};
 const applyShake=()=>{const rk=ranked().filter(m=>!m.done&&!(m.fall>0));const back=rk.slice(Math.floor(rk.length/2));const pk=[];while(back.length&&pk.length<3)pk.push(back.splice(Math.floor(rnd()*back.length),1)[0]);pk.forEach(m=>{m.shk=2.4;m.stun=0});if(pk.length)EV(8,pk[0].i,0,0,pk.map(m=>m.i).join(','))};
 const simulate=(S,shakeN=-1)=>{
-  const keep={M,t,gf,nextZap,nextSpurt,endT,slowmo,finished,FX};
+  const keep={M,t,gf,nextZap,nextSpurt,nextAuto,endT,slowmo,finished,FX};
   loadState(S);FX=[];simEnd=false;
   REC.fr.length=Math.floor(simN/FRS);EVL=REC.ev.filter(e=>e[0]<simN);snaps=snaps.filter(x=>x.n<simN);
   let guard=0;
   while(!simEnd&&guard++<60*240){
-    if(simN===shakeN)applyShake();
-    if(simN%60===0)snaps.push(snapState());
     if(simN%FRS===0)REC.fr.push(packFrame());
     SW=simN*STEP;update(STEP*slowmo);simN++;
   }
   REC.fr.push(packFrame());REC.ev=EVL;REC.end=simN*STEP;REC.step=FRS*STEP;
   REC.fin=finished.map(m=>[m.i,+m.ft.toFixed(2),+m.fw.toFixed(3)]);
-  ({M,t,gf,nextZap,nextSpurt,endT,slowmo,finished,FX}=keep);
+  ({M,t,gf,nextZap,nextSpurt,nextAuto,endT,slowmo,finished,FX}=keep);
 };
 const fireEv=([n,k,i,s,lat,x])=>{const m=M[i];
   if(k===1){FX.push({type:'zap',s,lat,t:.5});sfx.zap();flash('#fff6a0',.45);shakeAmt=1;if(m)showT(`낙뢰! ${x}위 `,[i],' 감전','yellow')}
@@ -339,7 +327,7 @@ const fireEv=([n,k,i,s,lat,x])=>{const m=M[i];
   if(k===5){sfx.bump();FX.push({type:'ring',s,lat,t:.3,c:'#ff4d5e'})}
   if(k===6){sfx.warp();FX.push({type:'ring',s,lat,t:.6,c:'#9b5cff'});if(m)showT('워프! ',[i],' 순간이동','purple')}
   if(k===7){sfx.fin();flash(x===1?'#ffc94d':'#fff',.5);if(m)showT(`${x}등 골인! `,[i],'','gold')}
-  if(k===8){sfx.shake();flash('#ffc94d',.35);showT('흔들기 부스트! ',String(x).split(',').map(Number).filter(j=>M[j]),'','gold')}
+  if(k===8){sfx.shake();showT('꼴찌 탈출 부스터! ',String(x).split(',').map(Number).filter(j=>M[j]),'','gold')}
 };
 const play=e=>{
   const fr=REC.fr,nf=fr.length,fi=Math.max(0,e)/REC.step,f0=Math.min(nf-1,Math.floor(fi)),f1=Math.min(nf-1,f0+1),a=Math.min(1,fi-f0),A=fr[f0],B=fr[f1];
@@ -479,7 +467,6 @@ const hud=()=>{
   $('top3').innerHTML=rk.slice(0,3).map((m,k)=>`<div class="chip"><em style="background:${m.col}">${m.num}</em><b>${k+1}</b><span>${esc(m.name)}</span></div>`).join('');
   $('side').innerHTML=rk.map((m,k)=>`<div class="${m.done?'f':''}"><i>${k+1}</i><em style="background:${m.col}"></em><span>${m.num}. ${esc(m.name)}</span></div>`).join('');
   M.forEach((m,k)=>{if(dotEls[k])dotEls[k].style.left=Math.max(0,Math.min(100,m.s/L*100))+'%'});
-  $('shake').disabled=shakeCD>0||noShake||state!=='race';$('shake').textContent=noShake?'흔들기 (재시작 후 사용 불가)':shakeCD>0?`충전 중 ${Math.ceil(shakeCD)}`:(motionOK?'흔들기 부스트 (흔들어도 OK)':'흔들기 부스트');
 };
 
 // ---------- loop ----------
@@ -518,7 +505,6 @@ const begin=async list=>{
   keepAwake();try{document.activeElement&&document.activeElement.blur()}catch(e){}
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   try{AC&&AC.resume()}catch(e){}
-  try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission()}catch(e){}
   dur=Math.max(30,Math.min(300,+$('dur').value||90));
   $('lobby').classList.add('hide');$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.remove('hide');
   hostMsg=$('bmsg').value.trim().slice(0,200);
@@ -665,7 +651,7 @@ const lostConn=()=>{setStat('실시간 연결이 안 돼요 · 인터넷 연결�
 })();
 if(isWatch){
   $('lobby').classList.add('hide');$('stage').classList.remove('hide');$('wait').classList.remove('hide');
-  $('shake').classList.add('hide');$('qrb').classList.add('hide');muted=true;$('mute').textContent='소리 켜기';
+  $('qrb').classList.add('hide');muted=true;$('mute').textContent='소리 켜기';
   $('mute').onclick=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}try{AC&&AC.resume()}catch(e){}muted=!muted;$('mute').textContent=muted?'소리 켜기':'소리 켬'};
   state='idle';resize();
 }
