@@ -117,7 +117,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="bar"><div class="tr"></div><div class="fl"></div><div id="dots"></div></div>
   <button id="mute" type="button">소리 켬</button>
   <button id="qrb" type="button">초대</button>
-  <div id="wait" class="hide"><b>구슬 레이스 관전</b><span id="wtxt">진행자가 레이스를 시작하면 여기에 바로 보여요</span></div>
+  <div id="wait" class="hide"><b>구슬 레이스 관전</b><span id="wtxt">진행자가 레이스를 시작하면 여기에 바로 보여요</span><button class="go" id="sndOn" type="button" style="margin:14px auto 0;max-width:280px">소리 켜고 보기</button></div>
   <div id="count"></div>
 </section>
 
@@ -175,10 +175,22 @@ $('sample').onclick=()=>{ta.value=SAMPLE.join('\n');upd()};
 $('hero').innerHTML=Array.from({length:20},(_,i)=>`<span style="background:${color(i)};animation-delay:${i*.08}s"></span>`).join('');
 
 // ---------- audio ----------
-let AC=null,muted=false;
-const beep=(f,d=.12,type='square',v=.08,slide=0)=>{if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)};
+let AC=null,MG=null,muted=false,silentEl=null;
+// iPhone: unlock audio inside a tap, play through the ring/silent switch, resume after background
+const unlockAudio=()=>{
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const comp=AC.createDynamicsCompressor();MG=AC.createGain();MG.gain.value=2.6;MG.connect(comp).connect(AC.destination)}
+    if(AC.state!=='running')AC.resume();
+    const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}
+  try{if(!silentEl){const n=8000,buf=new ArrayBuffer(44+n),v=new DataView(buf),w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
+    silentEl=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01}
+    const pr=silentEl.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
+};
+addEventListener('pointerdown',unlockAudio,true);addEventListener('touchend',unlockAudio,true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}});
+const beep=(f,d=.12,type='square',v=.08,slide=0)=>{if(!AC||muted)return;if(AC.state!=='running'){try{AC.resume()}catch(e){}}const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(MG||AC.destination);o.start(t);o.stop(t+d+.02)};
 const sfx={boost:()=>beep(520,.15,'sawtooth',.05,500),pit:()=>beep(300,.5,'triangle',.12,-260),bump:()=>beep(180,.08,'square',.07),warp:()=>beep(300,.4,'sine',.1,1200),zap:()=>{beep(1200,.25,'sawtooth',.06,-1000);beep(90,.35,'square',.06)},shake:()=>{beep(400,.1,'square',.06);setTimeout(()=>beep(600,.1,'square',.06),80);setTimeout(()=>beep(900,.18,'square',.06),160)},fin:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'square',.07),i*120)),cd:f=>beep(f,.18,'square',.08)};
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'소리 끔':'소리 켬'};
+$('mute').onclick=()=>{unlockAudio();muted=!muted;$('mute').textContent=muted?'소리 끔':'소리 켬'};
 
 // ---------- world ----------
 const L=25000,HW=130,R=10,K=L/15000;
@@ -452,8 +464,7 @@ requestAnimationFrame(t0=>{last=t0;loop(t0)});
 // ---------- flow ----------
 const begin=async list=>{
   keepAwake();try{document.activeElement&&document.activeElement.blur()}catch(e){}
-  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-  try{AC&&AC.resume()}catch(e){}
+  unlockAudio();
   dur=Math.max(30,Math.min(300,+$('dur').value||90));
   $('lobby').classList.add('hide');$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.remove('hide');
   hostMsg=$('bmsg').value.trim().slice(0,200);
@@ -601,7 +612,8 @@ const lostConn=()=>{setStat('실시간 연결이 안 돼요 · 인터넷 연결�
 if(isWatch){
   $('lobby').classList.add('hide');$('stage').classList.remove('hide');$('wait').classList.remove('hide');
   $('qrb').classList.add('hide');muted=true;$('mute').textContent='소리 켜기';
-  $('mute').onclick=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}try{AC&&AC.resume()}catch(e){}muted=!muted;$('mute').textContent=muted?'소리 켜기':'소리 켬'};
+  $('sndOn').onclick=()=>{unlockAudio();muted=false;$('mute').textContent='소리 켬';$('sndOn').textContent='소리 켜짐 ✓'};
+  $('mute').onclick=()=>{unlockAudio();muted=!muted;$('mute').textContent=muted?'소리 켜기':'소리 켬'};
   state='idle';resize();
 }
 
