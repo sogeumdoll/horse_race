@@ -186,7 +186,7 @@ $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'소리 끔':'�
 // ---------- world ----------
 const L=15000,HW=130,R=10;
 const cx=s=>110*Math.sin(s/420)+60*Math.sin(s/170+1)+40*Math.sin(s/1300);
-let svT=0,room=null,raceId='',isWatch=location.hash.startsWith('#w='),bcT=0,crsT=0;
+let room=null,raceId='',isWatch=location.hash.startsWith('#w='),bcT=0,crsT=0;
 let M=[],O=[],FX=[],t=0,state='idle',gf=1,dur=90,camY=-620,shakeCD=0,nextZap=15,nextSpurt=0,finished=[],endT=0,names=[],slowmo=1;
 
 const genCourse=()=>{
@@ -229,15 +229,13 @@ const flash=(c='#fff',o=.5)=>{const f=$('flash');f.style.background=c;f.style.tr
 // ---------- ranking ----------
 const ranked=()=>[...M].sort((a,b)=>a.done&&b.done?a.ft-b.ft:a.done?-1:b.done?1:b.s-a.s);
 
-// ---------- shake ----------
+// ---------- shake (host re-simulates from that moment) ----------
 const doShake=()=>{
-  if(state!=='race'||shakeCD>0)return;
-  const rk=ranked().filter(m=>!m.done&&!m.fall);const back=rk.slice(Math.floor(rk.length/2));
-  const pickN=back.sort(()=>Math.random()-.5).slice(0,3);
-  if(!pickN.length)return;
-  pickN.forEach(m=>{m.shk=2.4;m.stun=0});
-  shakeCD=3;sfx.shake();flash('#ffc94d',.35);
-  toastM('흔들기 부스트! ',pickN,'','gold');
+  if(isWatch||!REC||state!=='race'||shakeCD>0||noShake)return;
+  const e=(Date.now()-T0)/1000,third=REC.fin[2];
+  if(e<0||(third&&e>third[2]-.5))return;
+  const shakeN=Math.ceil(e/STEP)+24;const S=[...snaps].reverse().find(x=>x.n<=shakeN);if(!S)return;
+  simulate(S,shakeN);REC.v++;shakeCD=3;sendRec();saveRace();
 };
 $('shake').onclick=doShake;
 addEventListener('keydown',e=>{if(e.code==='Space'&&state==='race'){e.preventDefault();doShake()}});
@@ -247,7 +245,7 @@ addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a
 // ---------- update ----------
 const V0=()=>L/(dur-2);
 const update=dt=>{
-  t+=dt;shakeCD=Math.max(0,shakeCD-dt);
+  t+=dt;
   const alive=M.filter(m=>!m.done);
   const lead=alive.reduce((a,b)=>b.s>a.s?b:a,alive[0]||M[0]);
   const target=dur-2;
@@ -255,19 +253,19 @@ const update=dt=>{
   const late=t>dur+6?1.6:1;
   // lightning
   if(t>nextZap&&alive.length>3){
-    nextZap=t+10+Math.random()*6;
-    const top=ranked().filter(m=>!m.done&&!m.fall).slice(0,3);const w=[.55,.3,.15];let r=Math.random(),k=0;while(k<top.length-1&&r>w[k]){r-=w[k];k++}
-    const m=top[k];if(m){m.stun=1.7;m.boost=0;FX.push({type:'zap',s:m.s,lat:m.lat,t:.5});sfx.zap();flash('#fff6a0',.45);shakeAmt=1;toastM(`낙뢰! ${k+1}위 `,[m],' 감전','yellow')}
+    nextZap=t+10+rnd()*6;
+    const top=ranked().filter(m=>!m.done&&!m.fall).slice(0,3);const w=[.55,.3,.15];let r=rnd(),k=0;while(k<top.length-1&&r>w[k]){r-=w[k];k++}
+    const m=top[k];if(m){m.stun=1.7;m.boost=0;EV(1,m.i,m.s,m.lat,k+1)}
   }
   // final spurt
   if(lead&&lead.s>L*.8&&t>nextSpurt){
-    nextSpurt=t+3+Math.random()*1.5;
-    const mid=ranked().filter(m=>!m.done&&!m.fall).slice(3,12);const m=mid[Math.floor(Math.random()*mid.length)];
-    if(m){m.boost=2.6;sfx.boost();toastM('막판 스퍼트! ',[m],'','orange')}
+    nextSpurt=t+3+rnd()*1.5;
+    const mid=ranked().filter(m=>!m.done&&!m.fall).slice(3,12);const m=mid[Math.floor(rnd()*mid.length)];
+    if(m){m.boost=2.6;EV(2,m.i)}
   }
   for(const m of M){
     if(m.done){m.s+=V0()*.3*dt;continue}
-    if(m.fall>0){m.fall-=dt;if(m.fall<=0){const pit=m.pitId;m.s=Math.max(0,m.s-380);m.lat=(Math.random()*2-1)*(HW-30);m.vl=0;m.stun=.4;for(const o of O)if(o.s>m.s-10&&o.id!==pit&&o.type!=='pit')m.hit.delete(o.id)}continue}
+    if(m.fall>0){m.fall-=dt;if(m.fall<=0){const pit=m.pitId;m.s=Math.max(0,m.s-380);m.lat=(rnd()*2-1)*(HW-30);m.vl=0;m.stun=.4;for(const o of O)if(o.s>m.s-10&&o.id!==pit&&o.type!=='pit')m.hit.delete(o.id)}continue}
     let mul=1;
     if(m.stun>0){m.stun-=dt;mul=0}
     else{
@@ -281,22 +279,22 @@ const update=dt=>{
     const prev=m.s;
     m.s+=V0()*gf*mul*late*dt;
     // lateral wander
-    m.vl+=(Math.random()-.5)*900*dt;m.vl*=Math.pow(.35,dt);m.lat+=m.vl*dt;
+    m.vl+=(rnd()-.5)*900*dt;m.vl*=Math.pow(.35,dt);m.lat+=m.vl*dt;
     const lim=HW-R-2;if(m.lat>lim){m.lat=lim;m.vl=-Math.abs(m.vl)}if(m.lat<-lim){m.lat=-lim;m.vl=Math.abs(m.vl)}
     // obstacles
     for(const o of O){
       if(m.hit.has(o.id))continue;
-      if(o.len){ if(o.type==='boost'&&m.s>=o.s&&prev<o.s+o.len&&m.s<=o.s+o.len+40&&Math.abs(m.lat-o.lat)<o.w/2){m.hit.add(o.id);m.boost=1.6;sfx.boost();FX.push({type:'ring',s:m.s,lat:m.lat,t:.4,c:'#2ee6c5'})} continue}
+      if(o.len){ if(o.type==='boost'&&m.s>=o.s&&prev<o.s+o.len&&m.s<=o.s+o.len+40&&Math.abs(m.lat-o.lat)<o.w/2){m.hit.add(o.id);m.boost=1.6;EV(3,m.i,m.s,m.lat)} continue}
       if(Math.abs(m.s-o.s)<o.r+R*.6&&Math.abs(m.lat-o.lat)<o.r+R*.6){
         m.hit.add(o.id);
-        if(o.type==='pit'){m.fall=1.1;m.pitId=o.id;m.s=o.s;m.lat=o.lat;m.boost=0;m.shk=0;sfx.pit();if(ranked().indexOf(m)<5)toastM('',[m],' 함정에 빠짐!','pink')}
-        if(o.type==='bump'){m.vl=(m.lat>=o.lat?1:-1)*320;m.stun=.35;m.s-=8;sfx.bump();FX.push({type:'ring',s:o.s,lat:o.lat,t:.3,c:'#ff4d5e'})}
-        if(o.type==='warp'){m.s+=650;m.hit.add(o.id);sfx.warp();FX.push({type:'ring',s:o.s,lat:o.lat,t:.6,c:'#9b5cff'});toastM('워프! ',[m],' 순간이동','purple')}
+        if(o.type==='pit'){m.fall=1.1;m.pitId=o.id;m.s=o.s;m.lat=o.lat;m.boost=0;m.shk=0;EV(4,m.i,o.s,o.lat,ranked().indexOf(m)<5?1:0)}
+        if(o.type==='bump'){m.vl=(m.lat>=o.lat?1:-1)*320;m.stun=.35;m.s-=8;EV(5,m.i,o.s,o.lat)}
+        if(o.type==='warp'){m.s+=650;m.hit.add(o.id);EV(6,m.i,o.s,o.lat)}
       }
     }
     // finish
-    if(m.s>=L){m.done=true;m.ft=t;finished.push(m);const k=finished.length;
-      if(k<=3){sfx.fin();flash(k===1?'#ffc94d':'#fff',.5);toastM(`${k}등 골인! `,[m],'','gold')}
+    if(m.s>=L){m.done=true;m.ft=t;m.fw=SW;finished.push(m);const k=finished.length;
+      if(k<=3)EV(7,m.i,0,0,k);
       if(k===3)endT=t+1.6;
     }
   }
@@ -306,7 +304,49 @@ const update=dt=>{
   const close=alive.length&&finished.length<3&&alive.some(m=>m.s>L-320)&&t>dur*.6;
   slowmo+=((close?.6:1)-slowmo)*Math.min(1,dt*4);
   for(const f of FX)f.t-=dt;FX=FX.filter(f=>f.t>0);
-  if(endT&&t>=endT)showResult();
+  if(endT&&t>=endT)simEnd=true;
+};
+
+// ---------- race script engine: whole race computed up front, every phone replays it by the clock ----------
+const STEP=1/60,FRS=12;
+let rs=1,SW=0,simN=0,simEnd=false,EVL=[],REC=null,T0=0,snaps=[],lastE=-99,lastCd=0,noShake=false;
+const rnd=()=>{rs=rs+0x6D2B79F5|0;let x=Math.imul(rs^rs>>>15,1|rs);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+const EV=(k,i,s=0,lat=0,x=0)=>EVL.push([simN,k,i,Math.round(s),Math.round(lat),x]);
+const snapState=()=>({n:simN,rs,t,gf,nextZap,nextSpurt,endT,slowmo,fin:finished.map(m=>m.i),M:M.map(m=>Object.assign({},m,{hit:[...m.hit],trail:[]}))});
+const loadState=S=>{simN=S.n;rs=S.rs;t=S.t;gf=S.gf;nextZap=S.nextZap;nextSpurt=S.nextSpurt;endT=S.endT;slowmo=S.slowmo;M=S.M.map(m=>Object.assign({},m,{hit:new Set(m.hit),trail:[]}));finished=S.fin.map(i=>M[i])};
+const packFrame=()=>{const a=new Int16Array(M.length*3);M.forEach((m,i)=>{a[i*3]=Math.max(-32000,Math.min(32000,Math.round(m.s)));a[i*3+1]=Math.round(m.lat);a[i*3+2]=(m.boost>0?1:0)|(m.shk>0?2:0)|(m.stun>0?4:0)|(m.done?8:0)|(Math.round(Math.max(0,m.fall)*100)<<4)});return a};
+const applyShake=()=>{const rk=ranked().filter(m=>!m.done&&!(m.fall>0));const back=rk.slice(Math.floor(rk.length/2));const pk=[];while(back.length&&pk.length<3)pk.push(back.splice(Math.floor(rnd()*back.length),1)[0]);pk.forEach(m=>{m.shk=2.4;m.stun=0});if(pk.length)EV(8,pk[0].i,0,0,pk.map(m=>m.i).join(','))};
+const simulate=(S,shakeN=-1)=>{
+  const keep={M,t,gf,nextZap,nextSpurt,endT,slowmo,finished,FX};
+  loadState(S);FX=[];simEnd=false;
+  REC.fr.length=Math.floor(simN/FRS);EVL=REC.ev.filter(e=>e[0]<simN);snaps=snaps.filter(x=>x.n<simN);
+  let guard=0;
+  while(!simEnd&&guard++<60*240){
+    if(simN===shakeN)applyShake();
+    if(simN%60===0)snaps.push(snapState());
+    if(simN%FRS===0)REC.fr.push(packFrame());
+    SW=simN*STEP;update(STEP*slowmo);simN++;
+  }
+  REC.fr.push(packFrame());REC.ev=EVL;REC.end=simN*STEP;REC.step=FRS*STEP;
+  REC.fin=finished.map(m=>[m.i,+m.ft.toFixed(2),+m.fw.toFixed(3)]);
+  ({M,t,gf,nextZap,nextSpurt,endT,slowmo,finished,FX}=keep);
+};
+const fireEv=([n,k,i,s,lat,x])=>{const m=M[i];
+  if(k===1){FX.push({type:'zap',s,lat,t:.5});sfx.zap();flash('#fff6a0',.45);shakeAmt=1;if(m)showT(`낙뢰! ${x}위 `,[i],' 감전','yellow')}
+  if(k===2){sfx.boost();if(m)showT('막판 스퍼트! ',[i],'','orange')}
+  if(k===3){sfx.boost();FX.push({type:'ring',s,lat,t:.4,c:'#2ee6c5'})}
+  if(k===4){sfx.pit();if(x&&m)showT('',[i],' 함정에 빠짐!','pink')}
+  if(k===5){sfx.bump();FX.push({type:'ring',s,lat,t:.3,c:'#ff4d5e'})}
+  if(k===6){sfx.warp();FX.push({type:'ring',s,lat,t:.6,c:'#9b5cff'});if(m)showT('워프! ',[i],' 순간이동','purple')}
+  if(k===7){sfx.fin();flash(x===1?'#ffc94d':'#fff',.5);if(m)showT(`${x}등 골인! `,[i],'','gold')}
+  if(k===8){sfx.shake();flash('#ffc94d',.35);showT('흔들기 부스트! ',String(x).split(',').map(Number).filter(j=>M[j]),'','gold')}
+};
+const play=e=>{
+  const fr=REC.fr,nf=fr.length,fi=Math.max(0,e)/REC.step,f0=Math.min(nf-1,Math.floor(fi)),f1=Math.min(nf-1,f0+1),a=Math.min(1,fi-f0),A=fr[f0],B=fr[f1];
+  M.forEach((m,i)=>{const j=i*3,s0=A[j],s1=B[j],jump=Math.abs(s1-s0)>200;m.s=jump?(a<.5?s0:s1):s0+(s1-s0)*a;m.lat=jump?(a<.5?A[j+1]:B[j+1]):A[j+1]+(B[j+1]-A[j+1])*a;const p=A[j+2];m.boost=p&1;m.shk=p&2?1:0;m.stun=p&4?1:0;m.done=!!(p&8);m.fall=(p>>4)/100});
+  finished=REC.fin.filter(x=>x[2]<=e).map(x=>{const m=M[x[0]];if(m){m.ft=x[1];m.done=true}return m}).filter(Boolean);
+  for(const ev of REC.ev){const et=ev[0]*STEP;if(et>lastE&&et<=e&&e-et<1.5)fireEv(ev)}
+  lastE=e;t=Math.max(0,e);
 };
 
 // ---------- render (3D chase camera) ----------
@@ -439,7 +479,7 @@ const hud=()=>{
   $('top3').innerHTML=rk.slice(0,3).map((m,k)=>`<div class="chip"><em style="background:${m.col}">${m.num}</em><b>${k+1}</b><span>${esc(m.name)}</span></div>`).join('');
   $('side').innerHTML=rk.map((m,k)=>`<div class="${m.done?'f':''}"><i>${k+1}</i><em style="background:${m.col}"></em><span>${m.num}. ${esc(m.name)}</span></div>`).join('');
   M.forEach((m,k)=>{if(dotEls[k])dotEls[k].style.left=Math.max(0,Math.min(100,m.s/L*100))+'%'});
-  $('shake').disabled=shakeCD>0;$('shake').textContent=shakeCD>0?`충전 중 ${Math.ceil(shakeCD)}`:(motionOK?'흔들기 부스트 (흔들어도 OK)':'흔들기 부스트');
+  $('shake').disabled=shakeCD>0||noShake||state!=='race';$('shake').textContent=noShake?'흔들기 (재시작 후 사용 불가)':shakeCD>0?`충전 중 ${Math.ceil(shakeCD)}`:(motionOK?'흔들기 부스트 (흔들어도 OK)':'흔들기 부스트');
 };
 
 // ---------- loop ----------
@@ -448,10 +488,15 @@ const loop=now=>{
   try{
   const raw=Math.min(.05,(now-last)/1000||0);last=now;
   if((state==='race'||state==='count'||state==='after')&&M.length){
-    if(!isWatch&&(state==='race'||state==='after'))update(raw*slowmo);
-    if(isWatch){for(const m of M){if(!m.done&&!m.stun&&!(m.fall>0))m.ts+=(m.vs||0)*raw;const d=m.ts-m.s;if(Math.abs(d)>250)m.s=m.ts;else m.s+=d*Math.min(1,raw*7);m.lat+=(m.tl-m.lat)*Math.min(1,raw*7)}for(const f of FX)f.t-=raw;FX=FX.filter(f=>f.t>0)}
-    if(!isWatch){svT-=raw;if(svT<=0){saveRace();svT=1}}
-    if(!isWatch&&room){bcT-=raw;if(bcT<=0){sendSnap();bcT=.4}crsT-=raw;if(crsT<=0){sendCourse();crsT=5}}
+    if(!REC){requestAnimationFrame(loop);return}
+    const e=(Date.now()-T0)/1000,c=$('count');
+    if(e<0){state='count';const k=Math.ceil(-e);if(k<=3){c.textContent=k;if(k!==lastCd){lastCd=k;sfx.cd(440)}}else c.textContent=''}
+    else if(state==='count'){state='race';lastCd=0;c.textContent='GO!';sfx.cd(880);setTimeout(()=>{if(c.textContent==='GO!')c.textContent=''},700)}
+    play(e);
+    for(const f of FX)f.t-=raw;FX=FX.filter(f=>f.t>0);
+    shakeCD=Math.max(0,shakeCD-raw);
+    if(e>=REC.end&&state!=='after')showResult();
+    if(!isWatch&&room){bcT-=raw;if(bcT<=0){room.emit('hb',{id:REC.id,v:REC.v,e});bcT=1}crsT-=raw;if(crsT<=0){sendRec();crsT=20}}
     const rk=ranked().filter(m=>!m.done);
     const top=ranked().slice(0,3);
     let focus=state==='count'?0:(top[0].s+top[Math.min(2,top.length-1)].s)/2;
@@ -477,16 +522,17 @@ const begin=async list=>{
   dur=Math.max(30,Math.min(300,+$('dur').value||90));
   $('lobby').classList.add('hide');$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.remove('hide');
   hostMsg=$('bmsg').value.trim().slice(0,200);
-  resize();newRace(list);hud();state='count';sendCourse();
-  const c=$('count');let n=3;
-  const tick=()=>{if(n>0){c.textContent=n;sfx.cd(440);n--;setTimeout(tick,800)}else{c.textContent='GO!';sfx.cd(880);state='race';setTimeout(()=>c.textContent='',700)}};
-  tick();
+  resize();newRace(list);
+  REC={id:raceId,v:1,fr:[],ev:[],fin:[],end:0,step:FRS*STEP};snaps=[];simN=0;rs=(Math.random()*4294967296)>>>0;
+  simulate(snapState());
+  T0=Date.now()+3300;lastE=-99;lastCd=0;noShake=false;shakeCD=0;state='count';crsT=20;
+  sendRec();saveRace();hud();
 };
 const currentList=()=>{const p=parse();return p.length>=2?p:Array.from({length:20},(_,i)=>`${i+1}번`)};
 $('start').onclick=()=>begin(currentList());
 $('again').onclick=()=>begin(names);
 $('excl').onclick=()=>{const win=new Set(finished.slice(0,3).map(m=>m.name));const rest=names.filter(n=>!win.has(n));if(rest.length<4){toast('남은 인원이 너무 적어요');return}begin(rest)};
-$('edit').onclick=()=>{state='idle';try{localStorage.removeItem('mr_race')}catch(e){}sendSnap();$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.add('hide');$('lobby').classList.remove('hide')};
+$('edit').onclick=()=>{state='idle';try{localStorage.removeItem('mr_race')}catch(e){}if(room&&REC)room.emit('idle',{id:REC.id});REC=null;$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.add('hide');$('lobby').classList.remove('hide')};
 
 const showResult=()=>{
   if(state==='after'&&!$('result').classList.contains('hide'))return;
@@ -515,31 +561,32 @@ $('bnext').onclick=()=>showBless(true);
 // ---------- live sync (QR viewers) ----------
 const OT=['boost','mud','pit','bump','warp'];
 const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):0};
-const sendCourse=()=>{if(!room||!raceId||isWatch)return;try{room.emit('course',{id:raceId,n:M.map(m=>m.name),g:hostMsg,o:O.map(o=>[OT.indexOf(o.type),Math.round(o.s),Math.round(o.lat),o.len||0,Math.round(o.w||0),o.r||0]),dur})}catch(e){}};
-const sendSnap=()=>{if(!room||!raceId||isWatch)return;try{room.emit('snap',{id:raceId,st:state,t:+t.toFixed(2),m:M.map(m=>[Math.round(m.s),Math.round(m.lat),(m.boost>0?1:0)|(m.shk>0?2:0)|(m.stun>0?4:0)|(m.done?8:0),Math.round(Math.max(0,m.fall)*100),m.done?+m.ft.toFixed(2):0]),fin:finished.map(m=>m.i),tl:tlog,fx:FX.map(f=>[f.type==='zap'?1:0,Math.round(f.s),Math.round(f.lat),+f.t.toFixed(2),f.c||''])})}catch(e){}};
-const onCourse=d=>{
-  if(!d||typeof d.id!=='string'||(d.id===raceId&&M.length))return;
-  raceId=d.id.slice(0,20);dur=num(d.dur,30,300)||90;hostMsg=String(d.g||'').slice(0,200);
-  const n=(Array.isArray(d.n)?d.n:[]).slice(0,40).map(x=>String(x).slice(0,30));
-  const o=(Array.isArray(d.o)?d.o:[]).slice(0,200).map((a,id)=>({id,type:OT[num(a[0],0,4)],s:num(a[1],0,L),lat:num(a[2],-HW,HW),len:num(a[3],0,400),w:num(a[4],0,2*HW),r:num(a[5],0,40)}));
-  if(n.length<2)return;
-  $('result').classList.add('hide');$('conf').classList.add('hide');$('wait').classList.add('hide');
-  resize();newRace(n,o);state='count';$('count').textContent='';
+const recMsg=()=>{let ev=1;const per=REC.fr[0].length*2;while(Math.ceil(REC.fr.length/ev)*per>100000&&ev<6)ev++;const sel=REC.fr.filter((_,k)=>k%ev===0);const buf=new Int16Array(sel.length*sel[0].length);sel.forEach((x,k)=>buf.set(x,k*x.length));
+  return{id:REC.id,v:REC.v,n:M.map(m=>m.name),g:hostMsg,dur,o:O.map(o=>[OT.indexOf(o.type),Math.round(o.s),Math.round(o.lat),o.len||0,Math.round(o.w||0),o.r||0]),st:REC.step*ev,nf:sel.length,f:enc64(buf.buffer),ev:REC.ev,fin:REC.fin,end:REC.end}};
+const sendRec=()=>{if(!room||!REC||isWatch)return;try{const m=recMsg();m.e=(Date.now()-T0)/1000;room.emit('rec',m)}catch(e){}};
+const applyRec=d=>{
+  if(!d||typeof d.id!=='string')return false;
+  const n=(Array.isArray(d.n)?d.n:[]).slice(0,40).map(x=>String(x).slice(0,30));if(n.length<2)return false;
+  const nm=n.length,nf=num(d.nf,1,6000)|0,st=num(d.st,.05,2);
+  let fr=[];try{const u=dec64(d.f);if(u.length!==nf*nm*6)return false;const arr=new Int16Array(u.buffer,0,nf*nm*3);for(let k=0;k<nf;k++)fr.push(arr.subarray(k*nm*3,(k+1)*nm*3))}catch(e){return false}
+  const ev=(Array.isArray(d.ev)?d.ev:[]).slice(0,30000).filter(Array.isArray).map(a=>{const k=num(a[1],1,8)|0;return[num(a[0],0,1e6)|0,k,num(a[2],0,99)|0,num(a[3],-1000,L+2000),num(a[4],-HW,HW),k===8?String(a[5]).replace(/[^0-9,]/g,'').slice(0,20):num(a[5],0,99)|0]});
+  const fin=(Array.isArray(d.fin)?d.fin:[]).slice(0,40).filter(Array.isArray).map(a=>[num(a[0],0,nm-1)|0,num(a[1],0,999),num(a[2],0,999)]);
+  const v=num(d.v,0,1e6);
+  if(!REC||REC.id!==d.id){
+    raceId=d.id.slice(0,20);dur=num(d.dur,30,300)||90;hostMsg=String(d.g||'').slice(0,200);
+    const o=(Array.isArray(d.o)?d.o:[]).slice(0,200).filter(Array.isArray).map((a,id)=>({id,type:OT[num(a[0],0,4)],s:num(a[1],0,L),lat:num(a[2],-HW,HW),len:num(a[3],0,400),w:num(a[4],0,2*HW),r:num(a[5],0,40)}));
+    $('result').classList.add('hide');$('conf').classList.add('hide');$('wait').classList.add('hide');
+    resize();newRace(n,o);lastE=-99;lastCd=0;state='count';
+  }else if(v<REC.v)return true;
+  REC={id:raceId,v,fr,ev,fin,end:num(d.end,0,999),step:st};
+  return true;
 };
-const onSnap=d=>{
-  if(!d||d.id!==raceId||!M.length)return;
-  const st=['count','race','after','idle'].includes(d.st)?d.st:'race';
-  if(st==='idle'){$('wait').classList.remove('hide');$('result').classList.add('hide');state='count';return}
-  $('wait').classList.add('hide');
-  const pt=t;t=num(d.t,0,999);const sdt=t-pt;
-  (Array.isArray(d.m)?d.m:[]).forEach((a,i)=>{const m=M[i];if(!m||!Array.isArray(a))return;const f=num(a[2],0,15);const nts=num(a[0],-500,L+800);if(sdt>.05&&sdt<2&&Math.abs(nts-m.ts)<400)m.vs=Math.max(0,Math.min(1500,(nts-m.ts)/sdt));else m.vs=0;m.ts=nts;m.tl=num(a[1],-HW,HW);m.boost=f&1;m.shk=f&2?1:0;m.stun=f&4?1:0;m.done=!!(f&8);m.fall=num(a[3],0,200)/100;m.ft=num(a[4],0,999)});
-  finished=(Array.isArray(d.fin)?d.fin:[]).map(i=>M[num(i,0,99)]).filter(Boolean);
-  FX=(Array.isArray(d.fx)?d.fx:[]).slice(0,30).map(a=>({type:a[0]===1?'zap':'ring',s:num(a[1],-500,L+800),lat:num(a[2],-HW,HW),t:num(a[3],0,1),c:/^#[0-9a-f]{6}$/i.test(a[4])?a[4]:'#ffffff'}));
-  for(const e of (Array.isArray(d.tl)?d.tl:[])){const id=num(e&&e.id,0,1e6);if(id>seenT){seenT=id;showT(String(e.pre||'').slice(0,40),(Array.isArray(e.i)?e.i:[]).slice(0,5).map(i=>num(i,0,99)),String(e.post||'').slice(0,40),String(e.ck||''))}}
-  const c=$('count');
-  if(st==='count'){state='count';c.textContent='READY'}
-  else{if(c.textContent==='READY'){c.textContent='GO!';setTimeout(()=>{if(c.textContent==='GO!')c.textContent=''},700)}state=st==='after'?'after':'race'}
-  if(st==='after'&&$('result').classList.contains('hide')&&finished.length>=Math.min(3,M.length))showResult();
+let lastNeed=0;
+const askRec=()=>{if(!CH||Date.now()-lastNeed<2500)return;lastNeed=Date.now();try{CH.send({type:'broadcast',event:'need',payload:{}})}catch(e){}};
+const onMsg=m=>{
+  if(m.e==='rec'){if(applyRec(m.d)){T0=Date.now()-num(m.d.e,-10,999)*1000;$('wait').classList.add('hide')}}
+  else if(m.e==='hb'){const d=m.d||{};if(!REC||REC.id!==d.id||num(d.v,0,1e6)>REC.v){askRec();return}const tg=Date.now()-num(d.e,-10,999)*1000;if(Math.abs(tg-T0)>400)T0=tg;else T0+=(tg-T0)*.2}
+  else if(m.e==='idle'){REC=null;state='idle';$('wait').classList.remove('hide');$('result').classList.add('hide');$('conf').classList.add('hide')}
 };
 const setStat=(txt,ok)=>{$('rstat').textContent=txt;$('rstat').style.color=ok?'#2ee6c5':'#ff9aa5'};
 // ---------- secure transport: Supabase Realtime + end-to-end encryption & host signature ----------
@@ -547,7 +594,7 @@ const SB_URL='https://yyzphyyjacqnulwmamrh.supabase.co',SB_KEY='sb_publishable_p
 const enc64=b=>{let s='';new Uint8Array(b).forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const dec64=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 const SUB=crypto.subtle,AES={name:'AES-GCM'},EC={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'};
-let sess=null,watchURL='',lastSeq=0,seqC=0,sendQ=Promise.resolve();
+let CH=null,sess=null,watchURL='',lastSeq=0,seqC=0,sendQ=Promise.resolve();
 const loadHost=async()=>{
   let st=null;try{st=JSON.parse(localStorage.getItem('mr_sess')||'null')}catch(e){}
   if(!st){
@@ -603,11 +650,13 @@ const lostConn=()=>{setStat('실시간 연결이 안 돼요 · 인터넷 연결�
     const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
     const ch=sb.channel('mr-'+sess.topic,{config:{broadcast:{self:false},presence:{key:enc64(crypto.getRandomValues(new Uint8Array(6)))}}});
     if(!isWatch){ch.on('presence',{event:'sync'},()=>{const n=Object.keys(ch.presenceState()).length;joined=n;$('jn').textContent=`접속 ${n}명`;$('qrj').textContent=`지금 ${n}명 접속 중`});renderInv()}
-    if(isWatch)ch.on('broadcast',{event:'m'},async({payload})=>{try{const m=await open_(payload);if(!m||!(m.q>lastSeq))return;lastSeq=m.q;if(m.e==='course')onCourse(m.d);else if(m.e==='snap')onSnap(m.d)}catch(e){}});
+    CH=ch;
+    if(isWatch)ch.on('broadcast',{event:'m'},async({payload})=>{try{const m=await open_(payload);if(!m||!(m.q>lastSeq))return;lastSeq=m.q;onMsg(m)}catch(e){}});
+    else ch.on('broadcast',{event:'need'},()=>{if(REC&&state!=='idle'&&Date.now()-lastNeed>1500){lastNeed=Date.now();sendRec()}});
     ch.subscribe(st=>{
       if(st==='SUBSCRIBED'){
         if(!isWatch)room={emit:(ev,data)=>{sendQ=sendQ.then(async()=>ch.send({type:'broadcast',event:'m',payload:await seal(ev,data)})).catch(()=>{})}};
-        if(isWatch)ch.track({v:1}).catch(()=>{});
+        if(isWatch){ch.track({v:1}).catch(()=>{});lastNeed=0;askRec()}else sendRec();
         setStat('실시간 연결됨 · 암호화되어 링크를 받은 폰에만 보여요',true);
         if(isWatch&&$('wtxt').textContent.startsWith('실시간'))$('wtxt').textContent='진행자가 레이스를 시작하면 여기에 바로 보여요';
       }else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')lostConn();
@@ -618,7 +667,7 @@ if(isWatch){
   $('lobby').classList.add('hide');$('stage').classList.remove('hide');$('wait').classList.remove('hide');
   $('shake').classList.add('hide');$('qrb').classList.add('hide');muted=true;$('mute').textContent='소리 켜기';
   $('mute').onclick=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}try{AC&&AC.resume()}catch(e){}muted=!muted;$('mute').textContent=muted?'소리 켜기':'소리 켬'};
-  state='count';resize();
+  state='idle';resize();
 }
 
 // ---------- confetti ----------
@@ -628,17 +677,16 @@ const confetti=()=>{
   let f=0;const run=()=>{x.clearRect(0,0,c.width,c.height);for(const p of ps){p.y+=p.v;p.x+=Math.sin(p.a+=.05)*1.5;x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()}if(++f<320&&!c.classList.contains('hide'))requestAnimationFrame(run);else x.clearRect(0,0,c.width,c.height)};run();
 };
 // ---------- resume after iOS reload ----------
-function saveRace(){if(isWatch||!M.length||!['count','race','after'].includes(state))return;try{localStorage.setItem('mr_race',JSON.stringify({at:Date.now(),raceId,state,t,gf,dur,names,hostMsg,camY,camX,nextZap,nextSpurt,endT,tid,tlog,fin:finished.map(m=>m.i),O,M:M.map(m=>Object.assign({},m,{hit:[...m.hit],trail:[]}))}))}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveRace()});
-addEventListener('pagehide',saveRace);
+function saveRace(){if(isWatch||!REC)return;try{localStorage.setItem('mr_race',JSON.stringify({T0,rec:recMsg()}))}catch(e){}}
 const tryResume=()=>{
   let d=null;try{d=JSON.parse(localStorage.getItem('mr_race')||'null')}catch(e){}
-  if(!d||Date.now()-d.at>15*60e3||!['count','race','after'].includes(d.state)||!Array.isArray(d.M)||!d.M.length)return;
-  raceId=d.raceId;t=d.t;gf=d.gf;dur=d.dur;names=d.names;hostMsg=d.hostMsg||'';camY=d.camY;camX=d.camX;nextZap=d.nextZap;nextSpurt=d.nextSpurt;endT=d.endT;tid=d.tid;tlog=d.tlog||[];O=d.O;
-  M=d.M.map(m=>Object.assign(m,{hit:new Set(m.hit),trail:[]}));finished=(d.fin||[]).map(i=>M[i]).filter(Boolean);slowmo=1;FX=[];
-  $('dots').innerHTML=M.map(m=>`<em style="background:${m.col}"></em>`).join('');dotEls=[...$('dots').children];
+  if(!d||!d.rec||!(d.T0>0))return;
+  if(Date.now()>d.T0+((+d.rec.end||0)+600)*1000){try{localStorage.removeItem('mr_race')}catch(e){}return}
+  if(!applyRec(d.rec))return;
+  T0=d.T0;noShake=true;lastE=(Date.now()-T0)/1000;
   $('lobby').classList.add('hide');$('stage').classList.remove('hide');resize();hud();
-  if(d.state==='after'){state='after';showResult()}else{state='race';toast('끊겼던 경기를 이어서 진행해요','#2ee6c5')}
+  const e0=lastE;lastE=e0-.001;play(e0);
+  if(e0>=REC.end)showResult();else toast('끊겼던 경기를 그대로 이어서 보여줘요','#2ee6c5');
 };
 resize();
 if(!isWatch)tryResume();
