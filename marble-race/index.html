@@ -72,7 +72,7 @@ textarea{width:100%;height:220px;border-radius:14px;border:2px solid #6b2a3b;bac
     <div><b><i style="background:#9b5cff"></i>워프</b>앞으로 순간이동</div>
     <div><b><i style="background:#ffe14d"></i>낙뢰</b>선두권을 노리는 번개</div>
     <div><b><i style="background:#fff"></i>꼴찌 탈출</b>5초마다 최하위 3명 자동 부스터</div>
-    <div><b><i style="background:#2ee6c5"></i>내 부스터</b>참가자가 자기 구슬에 경기당 1번 (1등 골인 10초 전까지)</div>
+    <div><b><i style="background:#2ee6c5"></i>내 부스터</b>참가자가 자기 구슬에 경기당 3번 (1등 골인 10초 전까지)</div>
     <div><b><i style="background:#ff8a3d"></i>막판 스퍼트</b>중위권 깜짝 가속</div>
   </div>
   <p class="note">레이스 중에는 5초마다 최하위 3명에게 자동으로 부스터가 들어가요. 진행자는 따로 조작할 필요가 없어요.</p>
@@ -122,7 +122,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
   <button id="mute" type="button">소리 켬</button>
   <button id="qrb" type="button">초대</button>
   <div id="wait" class="hide"><b>구슬 레이스 관전</b><span id="wtxt">진행자가 레이스를 시작하면 여기에 바로 보여요</span><button class="go" id="sndOn" type="button" style="margin:14px auto 0;max-width:280px">소리 켜고 보기</button><button class="ghost" id="pickOpen" type="button" style="margin:6px auto 0;max-width:280px">내 이름 고르기</button><span id="meTxt"></span></div>
-  <button id="bst" class="hide" type="button">부스터 쓰기 (1회)</button>
+  <button id="bst" class="hide" type="button">부스터 쓰기 (남은 3회)</button>
   <div id="pick" class="hide"><div class="sh"><b>코스에서 벌어지는 일</b><div class="rules pr">
     <div><b><i style="background:#2ee6c5"></i>부스터</b>밟으면 잠깐 2배 속도</div>
     <div><b><i style="background:#8a5a32"></i>진흙</b>지나는 동안 느려짐</div>
@@ -132,8 +132,8 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div><b><i style="background:#ffe14d"></i>낙뢰</b>선두권을 노리는 번개</div>
     <div><b><i style="background:#fff"></i>꼴찌 탈출</b>5초마다 최하위 3명 자동 부스터</div>
     <div><b><i style="background:#ff8a3d"></i>막판 스퍼트</b>중위권 깜짝 가속</div>
-    <div class="mine"><b><i style="background:#2ee6c5"></i>내 부스터</b>경기당 1번 · 1등 골인 10초 전까지</div>
-  </div><b class="h2">내 이름 고르기</b><small>내 이름을 고르면 레이스 중 부스터를 딱 한 번 쓸 수 있어요</small><div id="plist"></div><button class="ghost" id="pickClose" type="button">닫기</button></div></div>
+    <div class="mine"><b><i style="background:#2ee6c5"></i>내 부스터</b>경기당 3번 · 1등 골인 10초 전까지</div>
+  </div><b class="h2">내 이름 고르기</b><small>내 이름을 고르면 레이스 중 내 구슬에 부스터를 3번까지 쓸 수 있어요</small><div id="plist"></div><button class="ghost" id="pickClose" type="button">닫기</button></div></div>
   <div id="count"></div>
 </section>
 
@@ -514,7 +514,7 @@ const begin=async list=>{
   $('lobby').classList.add('hide');$('result').classList.add('hide');$('conf').classList.add('hide');$('stage').classList.remove('hide');
   hostMsg=$('bmsg').value.trim().slice(0,200);
   resize();newRace(list);
-  REC={id:raceId,v:1,fr:[],ev:[],fin:[],end:0,step:FRS*STEP,boosts:[],used:new Set()};snaps=[];simN=0;rs=(Math.random()*4294967296)>>>0;
+  REC={id:raceId,v:1,fr:[],ev:[],fin:[],end:0,step:FRS*STEP,boosts:[],used:[]};snaps=[];simN=0;rs=(Math.random()*4294967296)>>>0;
   REC.s0=snapState();simulate(REC.s0);
   T0=Date.now()+3300;lastE=-99;lastCd=0;noShake=false;shakeCD=0;state='count';crsT=20;
   sendRec();sendRoster();saveRace();hud();
@@ -568,9 +568,9 @@ const applyRec=d=>{
     raceId=d.id.slice(0,20);dur=num(d.dur,30,300)||90;hostMsg=String(d.g||'').slice(0,200);
     const o=(Array.isArray(d.o)?d.o:[]).slice(0,200).filter(Array.isArray).map((a,id)=>({id,type:OT[num(a[0],0,4)],s:num(a[1],0,L),lat:num(a[2],-HW,HW),len:num(a[3],0,400),w:num(a[4],0,2*HW),r:num(a[5],0,40)}));
     $('result').classList.add('hide');$('conf').classList.add('hide');$('wait').classList.add('hide');
-    resize();newRace(n,o);lastE=-99;lastCd=0;state='count';
+    resize();newRace(n,o);lastE=-99;lastCd=0;state='count';reqAt=0;
   }else if(v<REC.v)return true;
-  REC={id:raceId,v,fr,ev,fin,end:num(d.end,0,999),step:st,used:new Set((Array.isArray(d.u)?d.u:[]).map(x=>num(x,0,99)|0))};
+  REC={id:raceId,v,fr,ev,fin,end:num(d.end,0,999),step:st,used:(Array.isArray(d.u)?d.u:[]).slice(0,200).map(x=>num(x,0,99)|0)};
   if(isWatch)updBoostBtn();
   return true;
 };
@@ -578,7 +578,8 @@ let lastNeed=0;
 // ---------- participants: pick your marble, one booster per race ----------
 let devId='';try{devId=localStorage.getItem('mr_dev')||'';if(!devId){devId=enc64(crypto.getRandomValues(new Uint8Array(9)));localStorage.setItem('mr_dev',devId)}}catch(e){devId=Math.random().toString(36).slice(2)}
 const dh=x=>String(x).slice(0,8);
-let roster=[],taken={},myName='',reqAt=0,claims={},bq=[],lastProc=0,rosterAt=0;
+const MAXB=3,useCnt=i=>REC&&REC.used?REC.used.filter(x=>x===i).length:0;
+let reqBase=0,roster=[],taken={},myName='',reqAt=0,claims={},bq=[],lastProc=0,rosterAt=0;
 try{claims=JSON.parse(localStorage.getItem('mr_claims')||'{}')||{}}catch(e){}
 const sealV=async data=>{const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await SUB.encrypt({name:'AES-GCM',iv},sess.aes,new TextEncoder().encode(JSON.stringify(data))));const both=new Uint8Array(12+ct.length);both.set(iv);both.set(ct,12);return{c:enc64(both)}};
 const openV=async p=>{if(!p||typeof p.c!=='string'||p.c.length>4000)return null;const both=dec64(p.c);return JSON.parse(new TextDecoder().decode(await SUB.decrypt({name:'AES-GCM',iv:both.slice(0,12)},sess.aes,both.slice(12))))};
@@ -592,14 +593,14 @@ const onViewer=d=>{
   const dev=d.dev.slice(0,20);
   if(d.k==='claim'){const nm=String(d.name||'').slice(0,30);if(!rosterNames().includes(nm))return;if(claims[nm]&&claims[nm]!==dev)return sendRoster();for(const k in claims)if(claims[k]===dev)delete claims[k];claims[nm]=dev;saveClaims();sendRoster()}
   else if(d.k==='release'){for(const k in claims)if(claims[k]===dev)delete claims[k];saveClaims();sendRoster()}
-  else if(d.k==='boost'){if(!REC||!REC.s0||state!=='race'||d.id!==REC.id)return;const nm=Object.keys(claims).find(k=>claims[k]===dev);if(!nm)return;const i=M.findIndex(m=>m.name===nm);if(i<0||REC.used.has(i)||bq.includes(i))return;bq.push(i)}
+  else if(d.k==='boost'){if(!REC||!REC.s0||state!=='race'||d.id!==REC.id)return;const nm=Object.keys(claims).find(k=>claims[k]===dev);if(!nm)return;const i=M.findIndex(m=>m.name===nm);if(i<0||useCnt(i)>=MAXB||bq.includes(i))return;bq.push(i)}
 };
 const procBoosts=()=>{
   if(!bq.length||!REC||!REC.s0||Date.now()-lastProc<400)return;lastProc=Date.now();
   const e=(Date.now()-T0)/1000,n=Math.ceil((Math.max(0,e)+.6)/STEP),third=REC.fin[2];
   const first=REC.fin[0];if(first&&n*STEP>first[2]-10){bq=[];sendRec();return}
-  const idxs=bq.filter(i=>!REC.used.has(i)&&!(third&&third[2]<=n*STEP));bq=[];if(!idxs.length)return;
-  idxs.forEach(i=>REC.used.add(i));REC.boosts.push([n,idxs]);simulate(REC.s0);REC.v++;sendRec();saveRace();
+  const idxs=bq.filter(i=>useCnt(i)<MAXB&&!(third&&third[2]<=n*STEP));bq=[];if(!idxs.length)return;
+  idxs.forEach(i=>REC.used.push(i));REC.boosts.push([n,idxs]);simulate(REC.s0);REC.v++;sendRec();saveRace();
 };
 // viewer side
 const myKey=()=>'mr_me_'+(sess&&sess.topic||'');
@@ -610,16 +611,17 @@ const renderPick=()=>{const ps=roster.length?roster:(M.length?M.map(m=>m.name):[
 const updBoostBtn=()=>{if(!isWatch)return;const b=$('bst'),i=myIdx(),racing=REC&&state==='race';
   b.classList.toggle('hide',!racing&&!(REC&&state==='count'));
   if(!myName||i<0){b.disabled=false;b.textContent='이름 고르고 부스터 쓰기';return}
-  const used=REC&&REC.used&&REC.used.has(i);const m=M[i];
-  if(used){b.disabled=true;b.textContent='부스터 사용 완료';return}
+  const uc=useCnt(i),left=MAXB-uc,m=M[i];if(reqAt&&uc>reqBase)reqAt=0;
+  if(left<=0){b.disabled=true;b.textContent='부스터 3번 다 썼어요';return}
   if(m&&m.done){b.disabled=true;b.textContent='골인!';return}
   const fst=REC&&REC.fin&&REC.fin[0];if(fst&&(Date.now()-T0)/1000+.6>fst[2]-10&&!(reqAt&&Date.now()-reqAt<6000)){b.disabled=true;b.textContent='종료 10초 전 · 사용 불가';return}
   if(reqAt&&Date.now()-reqAt<6000){b.disabled=true;b.textContent='부스터 요청 중…';return}
   if(reqAt){b.disabled=false;b.textContent='다시 누르기 (진행자 폰 응답 없음)';return}
-  b.disabled=!racing;b.textContent='부스터 쓰기 (1회)'};
+  if(m&&m.shk>0){b.disabled=true;b.textContent='부스터 작동 중!';return}
+  b.disabled=!racing;b.textContent=`부스터 쓰기 (남은 ${left}회)`};
 $('plist').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;myName=b.dataset.n;try{localStorage.setItem(myKey(),myName)}catch(x){}toHost({k:'claim',name:myName});renderPick();updBoostBtn();$('pick').classList.add('hide')};
 $('pickOpen').onclick=()=>{renderPick();$('pick').classList.remove('hide')};$('pickClose').onclick=()=>$('pick').classList.add('hide');
-$('bst').onclick=()=>{unlockAudio();if(!myName||myIdx()<0){renderPick();$('pick').classList.remove('hide');return}if(!REC||state!=='race')return;reqAt=Date.now();toHost({k:'boost',id:REC.id});updBoostBtn()};
+$('bst').onclick=()=>{unlockAudio();if(!myName||myIdx()<0){renderPick();$('pick').classList.remove('hide');return}if(!REC||state!=='race')return;reqAt=Date.now();reqBase=useCnt(myIdx());toHost({k:'boost',id:REC.id});updBoostBtn()};
 const onRoster=d=>{if(!d||!Array.isArray(d.n))return;roster=d.n.slice(0,40).map(x=>String(x).slice(0,30));taken={};if(d.t&&typeof d.t==='object')for(const k of Object.keys(d.t).slice(0,40))taken[String(k).slice(0,30)]=String(d.t[k]).slice(0,8);
   if(myName&&taken[myName]&&taken[myName]!==dh(devId)){myName='';try{localStorage.removeItem(myKey())}catch(x){}toast('그 이름은 다른 사람이 먼저 골랐어요','#ff9aa5')}
   else if(myName&&roster.includes(myName)&&!taken[myName])toHost({k:'claim',name:myName});
